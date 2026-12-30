@@ -2,13 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { api, getStudentToken, setStudentToken } from './api.js';
 import { setAiKey } from './aiKey.js';
 
-/* localStorage keys owned by the personal-study features (progress / bookmarks / notes / deadlines / grades / reading). */
+/* localStorage keys owned by the personal-study features (progress / bookmarks / notes / deadlines / reading). */
 const KEYS = {
   progress: 'miv.progress.v1',
   bookmarks: 'miv.bookmarks.v1',
   notes: 'miv.notes.v1',
   deadlines: 'miv.deadlines.v1',
-  grades: 'miv.grades.v1',
   reading: 'miv.reading.v1',
 };
 const CHANGE_EVENTS = Object.keys(KEYS).map((name) => `miv-${name}-change`);
@@ -28,7 +27,6 @@ function snapshot() {
     bookmarks: readKey(KEYS.bookmarks, {}),
     notes: readKey(KEYS.notes, {}),
     deadlines: readKey(KEYS.deadlines, []),
-    grades: readKey(KEYS.grades, {}),
     reading: readKey(KEYS.reading, {}),
   };
 }
@@ -62,7 +60,6 @@ function mergeState(local, server) {
     bookmarks: { ...(server.bookmarks || {}), ...(local.bookmarks || {}) },
     notes: mergeMaps(local.notes, server.notes),
     deadlines: mergeLists(local.deadlines, server.deadlines),
-    grades: mergeMaps(local.grades, server.grades),
     reading: mergeLatest(local.reading, server.reading),
   };
 }

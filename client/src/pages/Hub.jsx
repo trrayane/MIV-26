@@ -208,7 +208,7 @@ export default function Hub({ program }) {
 
           <aside className="grid grid-cols-1 items-start gap-6 sm:grid-cols-2 lg:grid-cols-1">
             <ExamDates semester={semester} courses={allCourses} />
-            <Dashboard curriculum={curriculum} semester={semester} onContinue={(course, resource) => openCourse(course, true, resource)} />
+            <Dashboard curriculum={curriculum} onContinue={(course, resource) => openCourse(course, true, resource)} />
           </aside>
         </div>
       )}

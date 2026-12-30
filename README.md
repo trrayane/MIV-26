@@ -48,7 +48,6 @@ Le programme vient des documents de la faculté : la
 - **Progression** par chapitre, par module et par semestre, avec signets et notes personnelles.
 - **Reprise de lecture** : chaque PDF se rouvre à la dernière page lue.
 - **Échéances** : dates officielles et rappels personnels dans une seule liste, à ajouter à Google Agenda ou au calendrier du téléphone.
-- **Calcul de moyenne** avec les coefficients officiels, et la note à obtenir à l'examen.
 - **Compte étudiant** pour retrouver le tout sur chacun de ses appareils.
 
 ### Le tableau blanc (`/draw`)
@@ -196,7 +195,7 @@ npm start         # sert l'API + le frontend buildé sur le port 4000
 | `npm run seed` | Peuplement de la base |
 | `npm run reset` | Réinitialisation complète (`seed --force`) |
 | `npm test --prefix server` | Tests du serveur |
-| `node --test client/src/lib/` | Tests du calcul de moyenne et de l'ouverture des documents |
+| `node --test client/src/lib/` | Tests de l'ouverture des documents |
 
 ## À propos
 
