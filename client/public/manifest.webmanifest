@@ -1,0 +1,10 @@
+{
+  "name": "MIV Hub — Tableau blanc",
+  "short_name": "MIV Tableau",
+  "start_url": "/draw",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0A6E4F",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Check, LogOut, RefreshCw, User, X } from 'lucide-react';
 import { useLang } from '../lib/i18n.jsx';
 import { useStudent } from '../lib/student.jsx';
+import AiKey from './AiKey.jsx';
 
 export default function AccountButton() {
   const { t } = useLang();
@@ -19,7 +20,7 @@ export default function AccountButton() {
         <button
           type="button"
           onClick={openAuth}
-          className="grid h-9 w-9 place-items-center rounded-full border border-hair bg-surface font-display text-sm font-semibold text-azure transition hover:border-azure"
+          className="grid h-9 w-9 place-items-center rounded-full border border-hair bg-surface text-sm font-semibold text-accent transition hover:border-accent"
           aria-label={t('account.title')}
           title={student.email}
         >
@@ -87,7 +88,7 @@ function AccountModal({ onClose, student, syncing, login, register, logout }) {
       exit={{ opacity: 0 }}
       transition={{ duration: 0.18 }}
     >
-      <div className="absolute inset-0 bg-ink/30 backdrop-blur-[2px]" onClick={onClose} aria-hidden="true" />
+      <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden="true" />
       <motion.div
         role="dialog"
         aria-modal="true"
@@ -102,21 +103,18 @@ function AccountModal({ onClose, student, syncing, login, register, logout }) {
           type="button"
           onClick={onClose}
           aria-label={t('account.close')}
-          className="absolute right-4 top-4 rounded-lg p-1.5 text-muted transition hover:bg-azure-soft hover:text-azure"
+          className="absolute right-4 top-4 rounded-lg p-1.5 text-muted transition hover:bg-accent-soft hover:text-accent"
         >
           <X className="h-4 w-4" strokeWidth={2} />
         </button>
 
         {student ? (
           <div>
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-azure-soft text-azure">
-              <User className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-            </span>
-            <h2 className="mt-4 font-display text-xl font-semibold tracking-tight">{t('account.title')}</h2>
+            <h2 className="mt-4 text-xl font-semibold">{t('account.title')}</h2>
             <p className="mt-1 text-sm text-muted">
               {t('account.loggedInAs')} · <span className="font-medium text-ink">{student.email}</span>
             </p>
-            <p className="mt-4 flex items-center gap-2 font-mono text-xs uppercase tracking-[.12em] text-signal">
+            <p className="mt-4 flex items-center gap-2 text-xs text-accent">
               {syncing ? (
                 <RefreshCw className="h-3.5 w-3.5 animate-spin" strokeWidth={2} aria-hidden="true" />
               ) : (
@@ -124,6 +122,8 @@ function AccountModal({ onClose, student, syncing, login, register, logout }) {
               )}
               {syncing ? t('account.syncing') : t('account.synced')}
             </p>
+            <div className="rule my-5" />
+            <AiKey />
             <button type="button" onClick={() => { logout(); onClose(); }} className="btn-ghost mt-5 w-full text-sm">
               <LogOut className="h-4 w-4" strokeWidth={1.8} />
               {t('account.logout')}
@@ -131,10 +131,7 @@ function AccountModal({ onClose, student, syncing, login, register, logout }) {
           </div>
         ) : (
           <div>
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-azure-soft text-azure">
-              <User className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-            </span>
-            <h2 className="mt-4 font-display text-xl font-semibold tracking-tight">
+            <h2 className="mt-4 text-xl font-semibold">
               {mode === 'register' ? t('account.register') : t('account.login')}
             </h2>
             <p className="mt-1.5 text-sm text-muted">{t('account.subtitle')}</p>
@@ -178,7 +175,7 @@ function AccountModal({ onClose, student, syncing, login, register, logout }) {
                 />
               </div>
 
-              {error && <p className="text-xs text-azure-deep">{error}</p>}
+              {error && <p className="text-xs text-danger">{error}</p>}
 
               <button type="submit" disabled={busy} className="btn-primary w-full">
                 {mode === 'register' ? t('account.register') : t('account.login')}
@@ -188,7 +185,7 @@ function AccountModal({ onClose, student, syncing, login, register, logout }) {
             <button
               type="button"
               onClick={() => { setMode(mode === 'register' ? 'login' : 'register'); setError(null); }}
-              className="mt-4 w-full text-center font-mono text-xs uppercase tracking-[.12em] text-muted transition hover:text-azure"
+              className="mt-4 w-full text-center text-xs text-muted transition hover:text-accent"
             >
               {mode === 'register' ? t('account.toLogin') : t('account.toRegister')}
             </button>

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { api, getStudentToken, setStudentToken } from './api.js';
+import { setAiKey } from './aiKey.js';
 
 /* localStorage keys owned by the personal-study features (progress / bookmarks / notes / deadlines). */
 const KEYS = {
@@ -136,6 +137,7 @@ export function StudentProvider({ children }) {
     setStudentToken(null);
     tokenRef.current = null;
     setStudent(null);
+    setAiKey(null); // a secret: not left behind on a shared computer
     // Local data stays on the device; it just stops syncing.
   };
 

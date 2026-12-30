@@ -4,12 +4,13 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import multer from 'multer';
 import { put } from '@vercel/blob';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { sql, getMeta, setMeta } from './db.js';
 import { PROGRAM } from './curriculum.js';
-import { askAssistant } from './assistant.js';
+import { askAssistant, textToMermaid, wireframeToHtml } from './assistant.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const JWT_SECRET = process.env.JWT_SECRET || 'change-me-in-production';
@@ -19,6 +20,8 @@ const one = (rows) => (rows && rows.length ? rows[0] : null);
 
 export const app = express();
 app.use(cors({ origin: process.env.CORS_ORIGIN || '*' }));
+// Drawings and images; must stay under Vercel's 4.5 MB request cap.
+app.use(['/api/boards', '/api/assistant/wireframe'], express.json({ limit: '4mb' }));
 app.use(express.json({ limit: '256kb' }));
 
 /* ------------------------------------------------------------------ auth */
@@ -189,6 +192,22 @@ app.put('/api/admin/assistant', requireAdmin, async (req, res) => {
   res.json({ enabled: await assistantEnabled() });
 });
 
+// The caller's own key and the service it belongs to: relayed, never stored or logged.
+const callerAi = (req) => ({ provider: req.get('x-ai-provider'), key: req.get('x-ai-key') });
+
+const AI_ERRORS = {
+  missing_key: [400, 'Add your AI API key first.'],
+  bad_key: [400, 'The AI service rejected your API key. Check the key and the selected service.'],
+  quota: [429, 'Your API key has reached its quota or has no credit left.'],
+};
+
+function sendAiError(res, err) {
+  const known = AI_ERRORS[err.code];
+  if (known) return res.status(known[0]).json({ error: err.code, message: known[1] });
+  console.error('assistant error:', err.message);
+  return res.status(502).json({ error: 'upstream_error', message: 'The AI assistant is unavailable right now.' });
+}
+
 app.post('/api/assistant/ask', async (req, res) => {
   if (!(await assistantEnabled())) {
     return res.status(403).json({ error: 'disabled', message: 'The AI assistant is currently disabled.' });
@@ -211,7 +230,7 @@ app.post('/api/assistant/ask', async (req, res) => {
      ORDER BY position, id`;
 
   try {
-    const { answer, usedFiles } = await askAssistant({ course, chapters, files, question: question.trim(), lang });
+    const { answer, usedFiles } = await askAssistant({ course, chapters, files, question: question.trim(), lang, ai: callerAi(req) });
     try {
       await sql`
         INSERT INTO ai_questions (course_id, course_code, question, answer, lang, used_files)
@@ -221,13 +240,45 @@ app.post('/api/assistant/ask', async (req, res) => {
     }
     res.json({ answer, usedFiles });
   } catch (err) {
-    if (err.code === 'missing_key') {
-      return res.status(503).json({ error: 'not_configured', message: 'The AI assistant is not configured yet.' });
-    }
-    console.error('assistant error:', err.message);
-    res.status(502).json({ error: 'upstream_error', message: 'The AI assistant is unavailable right now.' });
+    sendAiError(res, err);
   }
 });
+
+/** Whiteboard AI: same on/off switch, rate limit and error answers for both generators. */
+const boardAi = (readInput, generate) => async (req, res) => {
+  const input = readInput(req.body ?? {});
+  if (!input) return res.status(400).json({ error: 'invalid', message: 'Invalid request.' });
+  try {
+    if (!(await assistantEnabled())) {
+      return res.status(403).json({ error: 'disabled', message: 'The AI assistant is currently disabled.' });
+    }
+    if (rateLimited(req.ip)) {
+      return res.status(429).json({ error: 'rate_limited', message: 'Too many questions, wait a few minutes.' });
+    }
+    res.json({ result: await generate(input, callerAi(req)) });
+  } catch (err) {
+    sendAiError(res, err);
+  }
+};
+
+app.post(
+  '/api/assistant/diagram',
+  boardAi(
+    ({ prompt }) => (typeof prompt === 'string' && prompt.trim().length >= 3 ? prompt.trim().slice(0, 4000) : null),
+    textToMermaid
+  )
+);
+
+app.post(
+  '/api/assistant/wireframe',
+  boardAi(
+    ({ image, texts, theme }) =>
+      typeof image === 'string' && image
+        ? { image, texts: String(texts ?? '').slice(0, 10000), theme: theme === 'dark' ? 'dark' : 'light' }
+        : null,
+    wireframeToHtml
+  )
+);
 
 /* ------------------------------------------------------- admin: resources */
 
@@ -462,6 +513,100 @@ app.put('/api/student/data', requireStudent, async (req, res) => {
     ON CONFLICT (student_id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`;
   res.json({ saved: true });
 });
+
+/* ------------------------------------------------------------- whiteboard
+ * kind 'link' is a read-only snapshot, 'room' a live session. Creating one needs an
+ * account; after that the unguessable id gives access and the key stays in the URL hash.
+ */
+
+const MAX_BOARDS_PER_DAY = 30;
+const MAX_BOARD_FILES_BYTES = 20 * 1024 * 1024;
+
+const safe = (handler) => (req, res, next) => handler(req, res).catch(next);
+const isText = (v, max = Infinity) => typeof v === 'string' && v.length > 0 && v.length <= max;
+const invalidBoard = (res) => res.status(400).json({ error: 'invalid', message: 'Invalid data.' });
+const noBoard = (res) => res.status(404).json({ error: 'not_found', message: 'This drawing no longer exists.' });
+
+app.post('/api/boards', requireStudent, safe(async (req, res) => {
+  const { kind, payload } = req.body ?? {};
+  if (!['link', 'room'].includes(kind) || !isText(payload)) return invalidBoard(res);
+  const { n } = one(await sql`
+    SELECT count(*)::int AS n FROM boards
+     WHERE owner_id = ${req.student.id} AND created_at > now() - interval '1 day'`);
+  if (n >= MAX_BOARDS_PER_DAY) {
+    return res.status(429).json({ error: 'too_many', message: 'Too many shared drawings today, try again tomorrow.' });
+  }
+  const id = crypto.randomBytes(16).toString('base64url');
+  await sql`INSERT INTO boards (id, owner_id, kind, payload) VALUES (${id}, ${req.student.id}, ${kind}, ${payload})`;
+  res.status(201).json({ id });
+}));
+
+app.get('/api/boards/:id', safe(async (req, res) => {
+  const row = one(await sql`SELECT payload FROM boards WHERE id = ${req.params.id} AND kind = 'link'`);
+  if (!row) return noBoard(res);
+  res.json(row);
+}));
+
+/** Polled by everyone in a room: returns the scene if it is newer than `since`, and who is there. */
+app.post('/api/boards/:id/sync', safe(async (req, res) => {
+  const { id } = req.params;
+  const { since, clientId, presence } = req.body ?? {};
+  if (!Number.isInteger(since) || !isText(clientId, 40)) return invalidBoard(res);
+  if (presence !== null && !isText(presence, 16384)) return invalidBoard(res);
+
+  const board = one(await sql`
+    SELECT version, CASE WHEN version > ${since} THEN payload END AS payload
+      FROM boards WHERE id = ${id} AND kind = 'room'`);
+  if (!board) return noBoard(res);
+
+  if (presence === null) {
+    await sql`DELETE FROM board_presence WHERE board_id = ${id} AND client_id = ${clientId}`;
+    return res.json({ ...board, peers: [] });
+  }
+  await sql`
+    INSERT INTO board_presence (board_id, client_id, payload) VALUES (${id}, ${clientId}, ${presence})
+    ON CONFLICT (board_id, client_id) DO UPDATE SET payload = EXCLUDED.payload, seen_at = now()`;
+  await sql`DELETE FROM board_presence WHERE board_id = ${id} AND seen_at < now() - interval '15 seconds'`;
+  const peers = await sql`
+    SELECT client_id AS id, payload FROM board_presence
+     WHERE board_id = ${id} AND client_id <> ${clientId} ORDER BY client_id LIMIT 50`;
+  res.json({ ...board, peers });
+}));
+
+/** Optimistic lock: a stale `base` gets 409, the client then merges the newer scene and retries. */
+app.put('/api/boards/:id', safe(async (req, res) => {
+  const { base, payload } = req.body ?? {};
+  if (!Number.isInteger(base) || !isText(payload)) return invalidBoard(res);
+  const row = one(await sql`
+    UPDATE boards SET payload = ${payload}, version = version + 1, updated_at = now()
+     WHERE id = ${req.params.id} AND kind = 'room' AND version = ${base} RETURNING version`);
+  if (!row) return res.status(409).json({ error: 'conflict', message: 'The drawing changed, retrying.' });
+  res.json(row);
+}));
+
+app.get('/api/boards/:id/files/:fileId', safe(async (req, res) => {
+  const row = one(await sql`
+    SELECT payload FROM board_files WHERE board_id = ${req.params.id} AND file_id = ${req.params.fileId}`);
+  if (!row) return noBoard(res);
+  res.json(row);
+}));
+
+app.put('/api/boards/:id/files/:fileId', safe(async (req, res) => {
+  const { id, fileId } = req.params;
+  const { payload } = req.body ?? {};
+  if (!isText(payload) || !isText(fileId, 100)) return invalidBoard(res);
+  const board = one(await sql`
+    SELECT (SELECT coalesce(sum(octet_length(payload)), 0)::int FROM board_files WHERE board_id = b.id) AS used
+      FROM boards b WHERE id = ${id}`);
+  if (!board) return noBoard(res);
+  if (board.used + payload.length > MAX_BOARD_FILES_BYTES) {
+    return res.status(413).json({ error: 'too_large', message: 'Too many images in this shared drawing.' });
+  }
+  await sql`
+    INSERT INTO board_files (board_id, file_id, payload) VALUES (${id}, ${fileId}, ${payload})
+    ON CONFLICT DO NOTHING`;
+  res.status(204).end();
+}));
 
 /* ------------------------------------------------ recent resources (public) */
 

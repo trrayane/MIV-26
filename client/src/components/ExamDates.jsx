@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarDays, Plus, Trash2, X } from 'lucide-react';
+import { Plus, Trash2, X } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useLang } from '../lib/i18n.jsx';
 import { useStudent } from '../lib/student.jsx';
@@ -16,14 +16,6 @@ function daysUntil(dateStr) {
   return Math.round((target - today) / (24 * 60 * 60 * 1000));
 }
 
-const KIND_STYLE = {
-  exam: 'bg-signal/15 text-signal',
-  deadline: 'bg-azure-soft text-azure',
-  td: 'bg-iris-soft text-iris',
-  tp: 'bg-aqua-soft text-aqua',
-  other: 'bg-canvas text-muted',
-};
-
 function AddDeadlineForm({ courses, onAdded, onClose }) {
   const { t } = useLang();
   const [title, setTitle] = useState('');
@@ -38,7 +30,7 @@ function AddDeadlineForm({ courses, onAdded, onClose }) {
   };
 
   return (
-    <form onSubmit={submit} className="mt-3 space-y-2 rounded-xl border border-hair bg-surface p-3">
+    <form onSubmit={submit} className="mt-3 space-y-2 rounded-md border border-hair bg-surface p-3">
       <input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
@@ -66,7 +58,7 @@ function AddDeadlineForm({ courses, onAdded, onClose }) {
 
 /** "Prochaines échéances" — official exam dates + personal deadlines, merged and sorted, scoped to the active semester. */
 export default function ExamDates({ semester, courses }) {
-  const { t, pick } = useLang();
+  const { t, pick, lang } = useLang();
   const { student, openAuth } = useStudent();
   const [rows, setRows] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -98,7 +90,7 @@ export default function ExamDates({ semester, courses }) {
   };
 
   const fmtDate = (d) =>
-    new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    new Date(`${d}T00:00:00`).toLocaleDateString(lang, { day: 'numeric', month: 'short' });
 
   const toggleForm = () => {
     if (!student) return openAuth();
@@ -106,23 +98,10 @@ export default function ExamDates({ semester, courses }) {
   };
 
   return (
-    <section className="card p-5">
+    <section className="lg:border-l lg:border-hair lg:pl-8">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-azure-soft text-azure">
-            <CalendarDays className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-          </span>
-          <div>
-            <h2 className="font-display text-base font-semibold tracking-tight">{t('exams.title')}</h2>
-            <p className="font-mono text-xs uppercase tracking-[.14em] text-muted">{t('exams.subtitle')}</p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={toggleForm}
-          aria-label={t('exams.add')}
-          className="btn-ghost shrink-0 p-2"
-        >
+        <h2 className="text-lg font-semibold">{t('exams.title')}</h2>
+        <button type="button" onClick={toggleForm} aria-expanded={formOpen} aria-label={t('exams.add')} title={t('exams.add')} className="btn-ghost p-2.5">
           {formOpen ? <X className="h-4 w-4" strokeWidth={2} /> : <Plus className="h-4 w-4" strokeWidth={2} />}
         </button>
       </div>
@@ -137,29 +116,21 @@ export default function ExamDates({ semester, courses }) {
       )}
 
       {upcoming.length === 0 ? (
-        <p className="mt-4 text-sm text-muted">{t('exams.empty')}</p>
+        <p className="mt-3 text-sm text-muted">{t('exams.empty')}</p>
       ) : (
-        <ul className="mt-4 space-y-2">
+        <ul className="mt-2 divide-y divide-hair">
           {upcoming.map((r) => {
             const n = daysUntil(r.date);
-            const soon = n <= 7;
             return (
-              <li key={r.id} className="flex items-center gap-3 rounded-xl border border-hair bg-surface px-3 py-2.5">
-                <span className={`chip shrink-0 ${KIND_STYLE[r.kind] ?? KIND_STYLE.other}`}>
-                  {t(`examkind.${r.kind}`) ?? r.kind}
-                </span>
+              <li key={r.id} className="flex items-center gap-4 py-3">
+                <span className="w-14 shrink-0 text-sm font-semibold tabular-nums">{fmtDate(r.date)}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">
-                    {pick(r, 'title')}
-                    {r.course_code ? <span className="text-muted"> · {r.course_code}</span> : null}
+                  <span className="block truncate text-sm font-medium">{pick(r, 'title')}</span>
+                  <span className="block text-sm text-muted">
+                    {[t(`examkind.${r.kind}`), r.course_code].filter(Boolean).join(' · ')}
                   </span>
-                  <span className="block font-mono text-xs uppercase tracking-[.12em] text-muted">{fmtDate(r.date)}</span>
                 </span>
-                <span
-                  className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-xs font-semibold tabular-nums ${
-                    soon ? 'bg-signal/15 text-signal' : 'bg-canvas text-muted'
-                  }`}
-                >
+                <span className={`shrink-0 text-sm tabular-nums ${n <= 7 ? 'font-semibold text-danger' : 'text-muted'}`}>
                   {countdown(n)}
                 </span>
                 {r.source === 'personal' && (
@@ -167,9 +138,9 @@ export default function ExamDates({ semester, courses }) {
                     type="button"
                     onClick={() => removeDeadline(r.id)}
                     aria-label={t('admin.delete')}
-                    className="shrink-0 rounded-lg p-1.5 text-muted transition hover:bg-canvas hover:text-azure-deep"
+                    className="-mr-2 shrink-0 rounded-md p-2 text-muted transition-colors hover:text-danger"
                   >
-                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
+                    <Trash2 className="h-4 w-4" strokeWidth={1.75} />
                   </button>
                 )}
               </li>

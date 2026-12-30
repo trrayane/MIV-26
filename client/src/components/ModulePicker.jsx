@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, ChevronDown } from 'lucide-react';
 import { useLang } from '../lib/i18n.jsx';
-import { unitToken } from './ui.jsx';
 
 /** Custom module dropdown â€” code chip (colored by unit type) + title, used anywhere a plain
  * <select> of courses would otherwise look like a bare native control. */
@@ -27,7 +26,7 @@ export default function ModulePicker({ courses, code, onChange, placeholder = 'â
       >
         {current ? (
           <>
-            <span className={`chip ${unitToken(current.unit?.type).bg} ${unitToken(current.unit?.type).text}`}>
+            <span className="font-semibold">
               {current.code}
             </span>
             <span className="min-w-0 flex-1 truncate">{pick(current, 'title')}</span>
@@ -52,30 +51,29 @@ export default function ModulePicker({ courses, code, onChange, placeholder = 'â
                 <button
                   type="button"
                   onClick={() => { onChange(''); setOpen(false); }}
-                  className={`flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-sm transition ${
-                    !code ? 'bg-azure-soft' : 'hover:bg-canvas'
+                  className={`flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm transition ${
+                    !code ? 'bg-accent-soft' : 'hover:bg-canvas'
                   }`}
                 >
                   <span className="flex-1 text-muted">{placeholder}</span>
-                  {!code && <Check className="h-4 w-4 shrink-0 text-azure" strokeWidth={2.2} />}
+                  {!code && <Check className="h-4 w-4 shrink-0 text-accent" strokeWidth={2.2} />}
                 </button>
               </li>
             )}
             {courses.map((c) => {
-              const token = unitToken(c.unit?.type);
               const active = c.code === code;
               return (
                 <li key={c.code}>
                   <button
                     type="button"
                     onClick={() => { onChange(c.code); setOpen(false); }}
-                    className={`flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-sm transition ${
-                      active ? 'bg-azure-soft' : 'hover:bg-canvas'
+                    className={`flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm transition ${
+                      active ? 'bg-accent-soft' : 'hover:bg-canvas'
                     }`}
                   >
-                    <span className={`chip ${token.bg} ${token.text}`}>{c.code}</span>
+                    <span className="w-14 shrink-0 font-semibold">{c.code}</span>
                     <span className="min-w-0 flex-1 truncate">{pick(c, 'title')}</span>
-                    {active && <Check className="h-4 w-4 shrink-0 text-azure" strokeWidth={2.2} />}
+                    {active && <Check className="h-4 w-4 shrink-0 text-accent" strokeWidth={2.2} />}
                   </button>
                 </li>
               );

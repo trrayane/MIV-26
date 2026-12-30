@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { MessageCircle, Send, Sparkles, X } from 'lucide-react';
+import { MessageCircle, Send, X } from 'lucide-react';
 import { useLang } from '../lib/i18n.jsx';
 import { api } from '../lib/api.js';
 import { useStudent } from '../lib/student.jsx';
 import ModulePicker from './ModulePicker.jsx';
+import { useAiKey } from '../lib/aiKey.js';
+import AiKey from './AiKey.jsx';
 import SignInGate from './SignInGate.jsx';
 
 export default function AssistantWidget({ curriculum, semester }) {
   const { t, lang } = useLang();
   const { student } = useStudent();
+  const aiKey = useAiKey();
   const [enabled, setEnabled] = useState(false);
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState('');
@@ -57,16 +60,14 @@ export default function AssistantWidget({ curriculum, semester }) {
 
   return (
     <>
-      <motion.button
+      <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
         aria-label={t('assistant.title')}
-        className="fixed bottom-5 right-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-azure text-white shadow-lift"
+        className="fixed bottom-5 right-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-accent text-on-accent shadow-lift"
       >
         {open ? <X className="h-5 w-5" strokeWidth={2} /> : <MessageCircle className="h-6 w-6" strokeWidth={1.9} />}
-      </motion.button>
+      </button>
 
       <AnimatePresence>
         {open && (
@@ -78,10 +79,7 @@ export default function AssistantWidget({ curriculum, semester }) {
             className="card fixed bottom-24 right-5 z-40 flex h-[80vh] max-h-[720px] w-[94vw] max-w-lg flex-col p-5 shadow-lift"
           >
             <div className="flex items-center gap-2">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-azure-soft text-azure">
-                <Sparkles className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-              </span>
-              <p className="font-display text-sm font-semibold uppercase tracking-[.1em] text-muted">
+              <p className="text-base font-semibold">
                 {t('assistant.title')}
               </p>
             </div>
@@ -90,9 +88,13 @@ export default function AssistantWidget({ curriculum, semester }) {
               <div className="mt-3 flex flex-1 items-center justify-center">
                 <SignInGate />
               </div>
+            ) : !aiKey ? (
+              <div className="mt-5">
+                <AiKey />
+              </div>
             ) : (
               <>
-                <p className="mt-1 font-mono text-xs uppercase tracking-[.14em] text-muted">
+                <p className="mt-1 text-xs text-muted">
                   {semester === 0 ? t('stats.whole') : `${t('sem.s')} ${semester}`} · {courses.length} {t('assistant.modules')}
                 </p>
 
@@ -107,14 +109,14 @@ export default function AssistantWidget({ curriculum, semester }) {
                   {messages.map((m, i) => (
                     <div
                       key={i}
-                      className={`rounded-xl px-3 py-2 text-sm leading-relaxed ${
-                        m.role === 'user' ? 'ml-6 bg-azure-soft text-ink' : 'mr-6 bg-canvas text-ink'
+                      className={`rounded-md px-3 py-2 text-sm leading-relaxed ${
+                        m.role === 'user' ? 'ml-6 bg-accent-soft text-ink' : 'mr-6 bg-canvas text-ink'
                       }`}
                     >
                       {m.text}
                     </div>
                   ))}
-                  {busy && <div className="mr-6 rounded-xl bg-canvas px-3 py-2 text-sm text-muted">{t('assistant.thinking')}</div>}
+                  {busy && <div className="mr-6 rounded-md bg-canvas px-3 py-2 text-sm text-muted">{t('assistant.thinking')}</div>}
                 </div>
 
                 <form onSubmit={ask} className="mt-3 flex items-center gap-2">
@@ -128,7 +130,7 @@ export default function AssistantWidget({ curriculum, semester }) {
                     <Send className="h-4 w-4" strokeWidth={2} />
                   </button>
                 </form>
-                {error && <p className="mt-2 text-xs text-azure-deep">{error}</p>}
+                {error && <p className="mt-2 text-xs text-danger">{error}</p>}
               </>
             )}
           </motion.div>

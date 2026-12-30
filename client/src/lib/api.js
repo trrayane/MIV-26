@@ -1,3 +1,5 @@
+import { getAiKey } from './aiKey.js';
+
 const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
 /** Absolute URL for a server-hosted file/route (so /files/… and /api/… work behind VITE_API_URL). */
@@ -7,8 +9,13 @@ const TOKEN_KEY = 'miv.token';
 export const getToken = () => localStorage.getItem(TOKEN_KEY);
 export const setToken = (t) => (t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY));
 
-async function request(path, { method = 'GET', body, auth = false } = {}) {
+async function request(path, { method = 'GET', body, auth = false, ai = false } = {}) {
   const headers = {};
+  const aiKey = ai && getAiKey();
+  if (aiKey) {
+    headers['X-AI-Provider'] = aiKey.provider;
+    headers['X-AI-Key'] = aiKey.key;
+  }
   if (body) headers['Content-Type'] = 'application/json';
   if (auth) {
     const token = getToken();
@@ -25,7 +32,9 @@ async function request(path, { method = 'GET', body, auth = false } = {}) {
 
   if (!res.ok) {
     if (res.status === 401 && auth) setToken(null);
-    throw new Error(payload?.message || `Request failed (${res.status})`);
+    const err = new Error(payload?.message || `Request failed (${res.status})`);
+    err.status = res.status;
+    throw err;
   }
   return payload;
 }
@@ -66,7 +75,7 @@ export const api = {
   createSemesterLink: (data) => request('/semester-links', { method: 'POST', body: data, auth: true }),
   deleteSemesterLink: (id) => request(`/semester-links/${id}`, { method: 'DELETE', auth: true }),
 
-  askAssistant: (code, question, lang) => request('/assistant/ask', { method: 'POST', body: { code, question, lang } }),
+  askAssistant: (code, question, lang) => request('/assistant/ask', { method: 'POST', body: { code, question, lang }, ai: true }),
   assistantStatus: () => request('/assistant/status'),
   setAssistantEnabled: (enabled) => request('/admin/assistant', { method: 'PUT', body: { enabled }, auth: true }),
 
@@ -95,6 +104,18 @@ export const api = {
   studentLogin: (email, password) => request('/student/login', { method: 'POST', body: { email, password } }),
   studentMe: (token) => studentRequest('/student/me', token),
   saveStudentData: (token, data) => studentRequest('/student/data', token, { method: 'PUT', body: { data } }),
+
+  createBoard: (kind, payload) =>
+    studentRequest('/boards', getStudentToken(), { method: 'POST', body: { kind, payload } }),
+  board: (id) => request(`/boards/${encodeURIComponent(id)}`),
+  syncBoard: (id, data) => request(`/boards/${encodeURIComponent(id)}/sync`, { method: 'POST', body: data }),
+  saveBoard: (id, base, payload) =>
+    request(`/boards/${encodeURIComponent(id)}`, { method: 'PUT', body: { base, payload } }),
+  boardFile: (id, fileId) => request(`/boards/${encodeURIComponent(id)}/files/${encodeURIComponent(fileId)}`),
+  saveBoardFile: (id, fileId, payload) =>
+    request(`/boards/${encodeURIComponent(id)}/files/${encodeURIComponent(fileId)}`, { method: 'PUT', body: { payload } }),
+  textToDiagram: (prompt) => request('/assistant/diagram', { method: 'POST', body: { prompt }, ai: true }),
+  wireframeToCode: (data) => request('/assistant/wireframe', { method: 'POST', body: data, ai: true }),
 };
 
 const STUDENT_TOKEN_KEY = 'miv.student.token';

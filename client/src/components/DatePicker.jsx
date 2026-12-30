@@ -72,16 +72,16 @@ export default function DatePicker({ value, onChange, placeholder = 'jj/mm/aaaa'
               <button
                 type="button"
                 onClick={() => setViewDate(new Date(year, month - 1, 1))}
-                className="rounded-lg p-1.5 text-muted transition hover:bg-canvas hover:text-azure"
+                className="rounded-lg p-1.5 text-muted transition hover:bg-canvas hover:text-accent"
                 aria-label="Previous month"
               >
                 <ChevronLeft className="h-4 w-4" strokeWidth={2} />
               </button>
-              <p className="font-display text-sm font-semibold capitalize">{monthLabel}</p>
+              <p className="text-sm font-semibold capitalize">{monthLabel}</p>
               <button
                 type="button"
                 onClick={() => setViewDate(new Date(year, month + 1, 1))}
-                className="rounded-lg p-1.5 text-muted transition hover:bg-canvas hover:text-azure"
+                className="rounded-lg p-1.5 text-muted transition hover:bg-canvas hover:text-accent"
                 aria-label="Next month"
               >
                 <ChevronRight className="h-4 w-4" strokeWidth={2} />
@@ -90,7 +90,7 @@ export default function DatePicker({ value, onChange, placeholder = 'jj/mm/aaaa'
 
             <div className="mt-2 grid grid-cols-7 gap-1 text-center">
               {weekdays.map((w, i) => (
-                <span key={i} className="font-mono text-[10px] uppercase text-muted">{w}</span>
+                <span key={i} className="text-[10px] text-muted">{w}</span>
               ))}
               {cells.map((d, i) => {
                 if (!d) return <span key={i} />;
@@ -105,9 +105,9 @@ export default function DatePicker({ value, onChange, placeholder = 'jj/mm/aaaa'
                     onClick={() => pick(d)}
                     className={`rounded-lg py-1.5 text-sm transition ${
                       isSelected
-                        ? 'bg-azure font-semibold text-white'
+                        ? 'bg-accent font-semibold text-on-accent'
                         : isToday
-                        ? 'bg-azure-soft text-azure'
+                        ? 'bg-accent-soft text-accent'
                         : 'hover:bg-canvas'
                     }`}
                   >

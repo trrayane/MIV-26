@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
 import { useLang } from '../lib/i18n.jsx';
-import { Logo } from '../components/ui.jsx';
+import Logo from '../components/Logo.jsx';
 
 export default function NotFound() {
   const { t } = useLang();
@@ -15,9 +15,9 @@ export default function NotFound() {
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         className="card flex max-w-md flex-col items-center p-8"
       >
-        <Logo className="h-12 w-12" />
-        <p className="mt-5 font-mono text-xs uppercase tracking-[.2em] text-azure">404</p>
-        <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight">{t('notfound.title')}</h1>
+        <Logo className="h-12" />
+        <p className="mt-5 text-xs text-accent">404</p>
+        <h1 className="mt-2 text-2xl font-semibold">{t('notfound.title')}</h1>
         <p className="mt-2 text-sm text-muted">{t('notfound.lead')}</p>
         <Link to="/" className="btn-primary mt-6">
           <ArrowLeft className="h-4 w-4" strokeWidth={1.8} />

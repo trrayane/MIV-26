@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUpRight, Check, Download, Eye, GraduationCap, PenLine, PercentCircle, Send, Sparkles, Users, X } from 'lucide-react';
+import { ChevronDown, ArrowUpRight, Check, Download, Eye, PenLine, Send, X } from 'lucide-react';
 import { useLang } from '../lib/i18n.jsx';
 import { api, fileUrl } from '../lib/api.js';
 import { getNote, setNote } from '../lib/notes.js';
 import { courseDoneCount, isChapterDone, toggleChapter, useProgressVersion } from '../lib/progress.js';
-import { KindIcon, LoadBar, PdfViewer, ProgressBar, isPreviewablePdf, formatHours, unitToken } from './ui.jsx';
+import { KindIcon, PdfViewer, ProgressBar, isPreviewablePdf, weeklyHours } from './ui.jsx';
 import { groupResources } from '../lib/resourceGroups.js';
 import { useStudent } from '../lib/student.jsx';
+import { useAiKey } from '../lib/aiKey.js';
+import AiKey from './AiKey.jsx';
 import SignInGate from './SignInGate.jsx';
 
 /** True if the resource was added within the last 7 days. */
@@ -41,7 +43,6 @@ export default function CourseDetail({ course, focusResources = false, onClose }
     return () => clearTimeout(id);
   }, [course, focusResources]);
 
-  const token = unitToken(course?.unit?.type);
   const general = course?.resources?.filter((r) => !r.chapter_id) ?? [];
   const groupedGeneral = groupResources(general);
   const byChapter = (id) => course?.resources?.filter((r) => r.chapter_id === id) ?? [];
@@ -58,7 +59,7 @@ export default function CourseDetail({ course, focusResources = false, onClose }
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
         >
-          <div className="absolute inset-0 bg-ink/25 backdrop-blur-[2px]" onClick={onClose} aria-hidden="true" />
+          <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden="true" />
 
           <motion.aside
             role="dialog"
@@ -68,19 +69,15 @@ export default function CourseDetail({ course, focusResources = false, onClose }
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', stiffness: 260, damping: 30 }}
-            className="scroll-slim relative flex h-full w-full max-w-xl flex-col overflow-y-auto bg-canvas shadow-2xl"
+            className="scroll-slim relative flex h-full w-full max-w-xl flex-col overflow-y-auto bg-canvas shadow-lift"
           >
-            <header className="sticky top-0 z-10 border-b border-hair bg-canvas/95 px-5 py-4 backdrop-blur sm:px-6 sm:py-5">
+            <header className="sticky top-0 z-10 border-b border-hair bg-canvas px-5 py-4 sm:px-6 sm:py-5">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className={`chip ${token.bg} ${token.text}`}>{course.code}</span>
-                    <span className="chip bg-canvas text-muted">{course.unit?.code}</span>
-                    <span className="chip bg-canvas text-muted">
-                      {t('sem.s')} {course.semester}
-                    </span>
-                  </div>
-                  <h2 className="mt-3 font-display text-2xl font-semibold leading-tight tracking-tight">
+                  <p className="text-sm text-muted">
+                    {course.code} · {course.unit?.code} · {t('sem.s')} {course.semester}
+                  </p>
+                  <h2 className="mt-1 text-2xl font-bold leading-tight">
                     {pick(course, 'title')}
                   </h2>
                 </div>
@@ -91,70 +88,33 @@ export default function CourseDetail({ course, focusResources = false, onClose }
             </header>
 
             <div className="space-y-6 px-4 py-5 sm:px-6 sm:py-6">
-              <section className="card p-5">
-                <p className="text-sm leading-relaxed">{pick(course, 'summary')}</p>
-
-                <div className="rule my-4" />
-
-                <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+              <section>
+                <p className="leading-relaxed">{pick(course, 'summary')}</p>
+                <dl className="mt-5 divide-y divide-hair border-y border-hair text-sm">
                   {[
-                    [t('card.credits'), course.credits],
-                    [t('card.coef'), course.coef],
-                    ['VHS', `${course.vhs}h`],
-                    [t('card.chapters'), course.chapters.length || '—'],
-                  ].map(([label, value]) => (
-                    <div key={label}>
-                      <dt className="font-mono text-xs uppercase tracking-[.14em] text-muted">{label}</dt>
-                      <dd className="mt-0.5 font-display text-lg font-semibold tabular-nums">{value}</dd>
-                    </div>
-                  ))}
+                    [t('stats.credits'), `${course.credits} (${t('card.coef')} ${course.coef})`],
+                    [t('detail.weekly'), `${weeklyHours(course)} (${course.vhs} h ${t('detail.total')})`],
+                    [
+                      t('detail.eval'),
+                      [
+                        course.continu > 0 && `${t('detail.continu')} ${Math.round(course.continu * 100)}%`,
+                        course.examen > 0 && `${t('detail.examen')} ${Math.round(course.examen * 100)}%`,
+                      ]
+                        .filter(Boolean)
+                        .join(', '),
+                    ],
+                    [t('detail.teachers'), course.teachers !== '—' && course.teachers],
+                    [t('detail.prereq'), pick(course, 'prereq')],
+                  ]
+                    .filter(([, value]) => value)
+                    .map(([label, value]) => (
+                      <div key={label} className="grid gap-x-4 py-2.5 sm:grid-cols-[10rem_1fr]">
+                        <dt className="text-muted">{label}</dt>
+                        <dd>{value}</dd>
+                      </div>
+                    ))}
                 </dl>
-
-                <div className="mt-5">
-                  <p className="mb-2 flex items-center justify-between font-mono text-xs uppercase tracking-[.14em] text-muted">
-                    <span>{t('detail.weekly')}</span>
-                    <span className="tabular-nums">{formatHours(course.h_c + course.h_td + course.h_tp)}</span>
-                  </p>
-                  <LoadBar c={course.h_c} td={course.h_td} tp={course.h_tp} />
-                </div>
-
-                {(course.continu > 0 || course.examen > 0) && (
-                  <div className="mt-5 flex flex-wrap items-center gap-3 text-xs text-muted">
-                    <PercentCircle className="h-4 w-4 text-azure" strokeWidth={1.8} aria-hidden="true" />
-                    <span>
-                      {t('detail.continu')} {Math.round(course.continu * 100)}%
-                    </span>
-                    {course.examen > 0 && (
-                      <span>
-                        {t('detail.examen')} {Math.round(course.examen * 100)}%
-                      </span>
-                    )}
-                  </div>
-                )}
               </section>
-
-              {(course.prereq_fr || course.teachers) && (
-                <section className="grid gap-3 sm:grid-cols-2">
-                  {course.teachers && course.teachers !== '—' && (
-                    <div className="card p-4">
-                      <p className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-[.14em] text-muted">
-                        <Users className="h-3.5 w-3.5 text-azure" strokeWidth={1.9} aria-hidden="true" />
-                        {t('detail.teachers')}
-                      </p>
-                      <p className="mt-2 text-sm leading-relaxed">{course.teachers}</p>
-                    </div>
-                  )}
-                  {pick(course, 'prereq') && (
-                    <div className="card p-4">
-                      <p className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-[.14em] text-muted">
-                        <GraduationCap className="h-3.5 w-3.5 text-azure" strokeWidth={1.9} aria-hidden="true" />
-                        {t('detail.prereq')}
-                      </p>
-                      <p className="mt-2 text-sm leading-relaxed">{pick(course, 'prereq')}</p>
-                    </div>
-                  )}
-                </section>
-              )}
 
               <AssistantPanel course={course} />
 
@@ -170,16 +130,16 @@ export default function CourseDetail({ course, focusResources = false, onClose }
                 )}
                 {general.length > 0 && (
                   <section>
-                    <h3 className="mb-3 font-display text-sm font-semibold uppercase tracking-[.1em] text-muted">
+                    <h3 className="mb-3 text-lg font-semibold">
                       {t('detail.resources')}
                     </h3>
                     <div className="space-y-5">
                       {groupedGeneral.map(([key, list]) => (
                         <div key={key}>
-                          <h4 className="mb-2 font-mono text-xs font-semibold uppercase tracking-[.14em] text-azure">
+                          <h4 className="mb-2 text-sm font-medium text-muted">
                             {t(`group.${key}`)}
                           </h4>
-                          <ul className="space-y-2">
+                          <ul className="card divide-y divide-hair overflow-hidden">
                             {list.map((r) => (
                               <ResourceRow key={r.id} resource={r} onPreview={setPreview} />
                             ))}
@@ -192,11 +152,11 @@ export default function CourseDetail({ course, focusResources = false, onClose }
 
                 <section className={general.length > 0 ? 'mt-6' : ''}>
                   <div className="mb-3 flex items-center justify-between gap-3">
-                    <h3 className="font-display text-sm font-semibold uppercase tracking-[.1em] text-muted">
+                    <h3 className="text-lg font-semibold">
                       {t('detail.program')}
                     </h3>
                     {chapterIds.length > 0 && (
-                      <span className="font-mono text-xs tabular-nums text-muted">
+                      <span className="text-xs tabular-nums text-muted">
                         {doneCount}/{chapterIds.length}
                       </span>
                     )}
@@ -211,10 +171,10 @@ export default function CourseDetail({ course, focusResources = false, onClose }
                   {course.chapters.length === 0 ? (
                     <p className="card p-4 text-sm text-muted">{t('detail.noChapters')}</p>
                   ) : (
-                    <ol className="space-y-2">
+                    <ol className="card divide-y divide-hair overflow-hidden">
                       {course.chapters.map((ch) => {
                         const links = byChapter(ch.id);
-                        return <ChapterRow key={ch.id} course={course} chapter={ch} links={links} token={token} onPreview={setPreview} />;
+                        return <ChapterRow key={ch.id} course={course} chapter={ch} links={links} onPreview={setPreview} />;
                       })}
                     </ol>
                   )}
@@ -232,6 +192,7 @@ export default function CourseDetail({ course, focusResources = false, onClose }
 
 function AssistantPanel({ course }) {
   const { t, lang } = useLang();
+  const aiKey = useAiKey();
   const { student } = useStudent();
   const [enabled, setEnabled] = useState(null);
   const [open, setOpen] = useState(false);
@@ -275,23 +236,24 @@ function AssistantPanel({ course }) {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
         className="flex w-full items-center gap-2 text-left"
       >
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-azure-soft text-azure">
-          <Sparkles className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-        </span>
         <span className="flex-1">
-          <span className="block font-display text-sm font-semibold uppercase tracking-[.1em] text-muted">
+          <span className="block text-base font-semibold">
             {t('assistant.title')}
           </span>
           <span className="block text-xs text-muted">{t('assistant.hint')}</span>
         </span>
+        <ChevronDown className={`h-4 w-4 shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`} strokeWidth={1.9} aria-hidden="true" />
       </button>
 
       {open && (
         <div className="mt-4">
           {!student ? (
             <SignInGate />
+          ) : !aiKey ? (
+            <AiKey />
           ) : (
             <>
               {messages.length > 0 && (
@@ -299,14 +261,14 @@ function AssistantPanel({ course }) {
                   {messages.map((m, i) => (
                     <div
                       key={i}
-                      className={`rounded-xl px-3 py-2 text-sm leading-relaxed ${
-                        m.role === 'user' ? 'ml-6 bg-azure-soft text-ink' : 'mr-6 bg-canvas text-ink'
+                      className={`rounded-md px-3 py-2 text-sm leading-relaxed ${
+                        m.role === 'user' ? 'ml-6 bg-accent-soft text-ink' : 'mr-6 bg-canvas text-ink'
                       }`}
                     >
                       {m.text}
                     </div>
                   ))}
-                  {busy && <div className="mr-6 rounded-xl bg-canvas px-3 py-2 text-sm text-muted">{t('assistant.thinking')}</div>}
+                  {busy && <div className="mr-6 rounded-md bg-canvas px-3 py-2 text-sm text-muted">{t('assistant.thinking')}</div>}
                 </div>
               )}
               <form onSubmit={ask} className="flex items-center gap-2">
@@ -320,7 +282,7 @@ function AssistantPanel({ course }) {
                   <Send className="h-4 w-4" strokeWidth={2} />
                 </button>
               </form>
-              {error && <p className="mt-2 text-xs text-azure-deep">{error}</p>}
+              {error && <p className="mt-2 text-xs text-danger">{error}</p>}
             </>
           )}
         </div>
@@ -329,26 +291,20 @@ function AssistantPanel({ course }) {
   );
 }
 
-function ChapterRow({ course, chapter, links, token, onPreview }) {
+function ChapterRow({ course, chapter, links, onPreview }) {
   const { t, pick } = useLang();
   const done = isChapterDone(course.code, chapter.id);
 
   return (
-    <li className={`card p-4 transition-colors ${done ? 'border-azure/30 bg-azure-soft/30' : ''}`}>
+    <li className="p-4">
       <div className="flex items-start gap-3">
-        <span
-          className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-lg font-mono text-xs font-semibold ${
-            done ? 'bg-azure text-white' : `${token.bg} ${token.text}`
-          }`}
-        >
-          {String(chapter.position).padStart(2, '0')}
-        </span>
+        <span className="w-5 shrink-0 text-sm tabular-nums leading-snug text-muted">{chapter.position}</span>
         <div className="min-w-0 flex-1">
-          <p className={`text-sm font-medium leading-snug ${done ? 'text-muted line-through' : ''}`}>
+          <p className={`text-sm font-medium leading-snug ${done ? 'text-muted' : ''}`}>
             {pick(chapter, 'title')}
           </p>
           {links.length > 0 && (
-            <ul className="mt-2.5 space-y-1.5">
+            <ul className="-mx-3 mt-2">
               {links.map((r) => (
                 <ResourceRow key={r.id} resource={r} dense onPreview={onPreview} />
               ))}
@@ -363,7 +319,7 @@ function ChapterRow({ course, chapter, links, token, onPreview }) {
           aria-label={done ? t('detail.markUndone') : t('detail.markDone')}
           title={done ? t('detail.markUndone') : t('detail.markDone')}
           className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-lg border transition ${
-            done ? 'border-azure bg-azure text-white' : 'border-hair text-transparent hover:border-azure hover:text-azure/50'
+            done ? 'border-accent bg-accent text-on-accent' : 'border-hair text-transparent hover:border-accent hover:text-accent/50'
           }`}
         >
           <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
@@ -388,11 +344,11 @@ function ChapterNotes({ course, chapter }) {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-[.12em] text-muted transition hover:text-azure"
+        className="inline-flex items-center gap-1.5 text-xs text-muted transition hover:text-accent"
       >
         <PenLine className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
         {t('detail.notes')}
-        {value && !open && <span className="h-1.5 w-1.5 rounded-full bg-azure" aria-hidden="true" />}
+        {value && !open && <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />}
       </button>
       {open && (
         <textarea
@@ -414,27 +370,27 @@ function ResourceRow({ resource, dense = false, onPreview }) {
 
   const inner = (
     <>
-      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-azure-soft text-azure">
-        <KindIcon kind={resource.kind} className="h-3.5 w-3.5" />
+      <span className="shrink-0 text-muted">
+        <KindIcon kind={resource.kind} className="h-4 w-4" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
           <span className="min-w-0 truncate text-sm font-medium">{resource.label}</span>
           {recent && (
-            <span className="shrink-0 rounded-full bg-signal/15 px-2 py-0.5 font-mono text-xs font-medium text-signal">
+            <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">
               {t('resource.new')}
             </span>
           )}
         </span>
-        <span className="block font-mono text-xs uppercase tracking-[.12em] text-muted">
+        <span className="block text-xs text-muted">
           {t(`kind.${resource.kind}`) ?? resource.kind}
         </span>
       </span>
       {previewable ? (
-        <Eye className="h-4 w-4 shrink-0 text-muted transition group-hover:text-azure" strokeWidth={2} aria-hidden="true" />
+        <Eye className="h-4 w-4 shrink-0 text-muted transition group-hover:text-accent" strokeWidth={2} aria-hidden="true" />
       ) : (
         <ArrowUpRight
-          className="h-4 w-4 shrink-0 text-muted transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-azure"
+          className="h-4 w-4 shrink-0 text-muted transition group-hover:text-accent"
           strokeWidth={2}
           aria-hidden="true"
         />
@@ -442,7 +398,7 @@ function ResourceRow({ resource, dense = false, onPreview }) {
     </>
   );
 
-  const cls = `group flex w-full items-center gap-3 rounded-xl border border-hair bg-surface px-3 text-left transition hover:border-azure hover:bg-azure-soft/60 ${
+  const cls = `group flex w-full items-center gap-3 px-4 text-left transition-colors hover:bg-canvas ${
     dense ? 'py-2' : 'py-2.5'
   }`;
 

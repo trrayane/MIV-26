@@ -136,12 +136,40 @@ export async function initSchema() {
     data       TEXT NOT NULL DEFAULT '{}',
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
   )`;
+
+  // Whiteboard: payloads are encrypted in the browser, the server never sees the key.
+  await sql`CREATE TABLE IF NOT EXISTS boards (
+    id         TEXT PRIMARY KEY,
+    owner_id   INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+    kind       TEXT NOT NULL,
+    version    INTEGER NOT NULL DEFAULT 1,
+    payload    TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE INDEX IF NOT EXISTS idx_boards_owner ON boards(owner_id, created_at)`;
+
+  await sql`CREATE TABLE IF NOT EXISTS board_presence (
+    board_id  TEXT NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
+    client_id TEXT NOT NULL,
+    payload   TEXT NOT NULL,
+    seen_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (board_id, client_id)
+  )`;
+
+  // Keep this table last: ensureSchema() probes it.
+  await sql`CREATE TABLE IF NOT EXISTS board_files (
+    board_id TEXT NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
+    file_id  TEXT NOT NULL,
+    payload  TEXT NOT NULL,
+    PRIMARY KEY (board_id, file_id)
+  )`;
 }
 
 /** Cheap guard for serverless cold starts: one quick probe, full DDL only if tables are missing. */
 export async function ensureSchema() {
   try {
-    await sql`SELECT 1 FROM semesters LIMIT 1`;
+    await sql`SELECT 1 FROM board_files LIMIT 1`; // the newest table, so upgrades run the DDL too
   } catch {
     await initSchema();
   }

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Check, FolderOpen, KeyRound, Link2, ListChecks, LogOut, MessageSquare, Pencil, Plus, SlidersHorizontal, Trash2, UploadCloud } from 'lucide-react';
+import { Check, FolderOpen, LogOut, Pencil, Plus, Trash2, UploadCloud } from 'lucide-react';
 import { api, getToken, setToken } from '../lib/api.js';
 import { useLang } from '../lib/i18n.jsx';
-import { KindIcon, Select, Skeleton, Toggle, unitToken } from '../components/ui.jsx';
+import { KindIcon, Select, Skeleton, Toggle } from '../components/ui.jsx';
 import { groupResources } from '../lib/resourceGroups.js';
 
 const KINDS = ['drive', 'pdf', 'video', 'course', 'tool', 'reference', 'lab', 'platform'];
@@ -28,7 +28,7 @@ export default function Admin() {
     return (
       <Shell>
         <div className="mx-auto max-w-md space-y-3">
-          <Skeleton className="h-11 w-11 rounded-xl" />
+          <Skeleton className="h-11 w-11 rounded-md" />
           <Skeleton className="h-8 w-2/3" />
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
@@ -75,10 +75,7 @@ function SignIn({ onSuccess }) {
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         className="card mx-auto max-w-md p-7"
       >
-        <span className="grid h-11 w-11 place-items-center rounded-xl bg-azure-soft text-azure">
-          <KeyRound className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-        </span>
-        <h1 className="mt-4 font-display text-2xl font-semibold tracking-tight">{t('admin.title')}</h1>
+        <h1 className="mt-4 text-2xl font-semibold">{t('admin.title')}</h1>
         <p className="mt-1.5 text-sm text-muted">{t('admin.loginIntro')}</p>
 
         <form onSubmit={submit} className="mt-6">
@@ -92,13 +89,13 @@ function SignIn({ onSuccess }) {
             className="field"
             autoComplete="current-password"
           />
-          {error && <p className="mt-2 text-xs text-azure-deep">{error}</p>}
+          {error && <p className="mt-2 text-xs text-danger">{error}</p>}
           <button type="submit" disabled={busy || !password} className="btn-primary mt-4 w-full">
             {t('admin.signin')}
           </button>
         </form>
 
-        <Link to="/" className="mt-4 inline-block font-mono text-xs uppercase tracking-[.14em] text-muted hover:text-azure">
+        <Link to="/" className="mt-4 inline-block text-xs text-muted hover:text-accent">
           {t('admin.backToHub')}
         </Link>
       </motion.div>
@@ -159,7 +156,7 @@ function Workspace({ onSignOut }) {
     <Shell>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-semibold tracking-tight">{t('admin.title')}</h1>
+          <h1 className="text-3xl font-semibold">{t('admin.title')}</h1>
           <p className="mt-1.5 max-w-lg text-sm text-muted">{t('admin.subtitle')}</p>
         </div>
         <button type="button" onClick={onSignOut} className="btn-ghost text-sm">
@@ -193,7 +190,7 @@ function Workspace({ onSignOut }) {
           )}
           {bySemester.map(([number, rows]) => (
             <div key={number} className="mb-3 last:mb-0">
-              <p className="px-2 py-1.5 font-mono text-xs uppercase tracking-[.16em] text-muted">
+              <p className="px-2 py-1.5 text-xs text-muted">
                 {t('sem.s')} {number}
               </p>
               <ul>
@@ -204,15 +201,15 @@ function Workspace({ onSignOut }) {
                       <button
                         type="button"
                         onClick={() => setActiveCode(row.code)}
-                        className={`flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-sm transition ${
-                          active ? 'bg-azure text-white' : 'hover:bg-azure-soft'
+                        className={`flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm transition ${
+                          active ? 'bg-accent text-on-accent' : 'hover:bg-accent-soft'
                         }`}
                       >
-                        <span className={`w-11 shrink-0 truncate font-mono text-xs font-semibold ${active ? 'text-white/80' : 'text-azure'}`}>
+                        <span className={`w-11 shrink-0 truncate text-xs font-semibold ${active ? 'text-on-accent' : 'text-accent'}`}>
                           {row.code}
                         </span>
                         <span className="min-w-0 flex-1 truncate">{pick(row, 'title')}</span>
-                        <span className={`font-mono text-xs ${active ? 'text-white/70' : 'text-muted'}`}>
+                        <span className={`text-xs ${active ? 'text-on-accent' : 'text-muted'}`}>
                           {row.resource_count}
                         </span>
                       </button>
@@ -251,7 +248,7 @@ function Workspace({ onSignOut }) {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
-            className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm text-white shadow-lift"
+            className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm text-canvas shadow-lift"
           >
             <Check className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
             {notice}
@@ -281,10 +278,10 @@ function AssistantToggle({ onChanged }) {
     <section className="card mt-8 flex w-full items-center p-5">
       <Toggle checked={enabled} onChange={toggle} label={t('admin.assistant')} />
       <div className="ml-3 flex-1">
-        <p className="font-display text-sm font-semibold uppercase tracking-[.1em] text-muted">{t('admin.assistant')}</p>
+        <p className="text-base font-semibold">{t('admin.assistant')}</p>
         <p className="mt-0.5 text-xs text-muted">{t('admin.assistantHint')}</p>
       </div>
-      <span className={`chip ml-3 flex-none ${enabled ? 'bg-azure-soft text-azure' : 'bg-canvas text-muted'}`}>
+      <span className={`chip ml-3 flex-none ${enabled ? 'bg-accent-soft text-accent' : 'bg-canvas text-muted'}`}>
         {enabled ? t('admin.assistantOn') : t('admin.assistantOff')}
       </span>
     </section>
@@ -292,7 +289,7 @@ function AssistantToggle({ onChanged }) {
 }
 
 function SemesterManager({ onChanged }) {
-  const { t } = useLang();
+  const { t, pick } = useLang();
   const [semesters, setSemesters] = useState([]);
   const [open, setOpen] = useState(null);
 
@@ -308,20 +305,17 @@ function SemesterManager({ onChanged }) {
   return (
     <section className="card mt-8 w-full p-5">
       <div className="flex items-center gap-2">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-azure-soft text-azure">
-          <SlidersHorizontal className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-        </span>
-        <p className="font-display text-sm font-semibold uppercase tracking-[.1em] text-muted">{t('admin.semesters')}</p>
+        <p className="text-base font-semibold">{t('admin.semesters')}</p>
       </div>
       <p className="mt-1 text-xs text-muted">{t('admin.semestersHint')}</p>
 
       <ul className="mt-4 space-y-2">
         {semesters.map((s) => (
-          <li key={s.number} className="rounded-xl border border-hair">
+          <li key={s.number} className="rounded-md border border-hair">
             <div className="flex items-center px-3 py-2.5">
               <Toggle checked={!!s.visible} onChange={() => toggle(s.number, !s.visible)} label={`${t('sem.s')} ${s.number}`} />
               <span className="ml-3 flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">
-                <span className="truncate">{t('sem.s')} {s.number} — {s.label_fr}</span>
+                <span className="truncate">{pick(s, 'label')}</span>
                 {!s.visible && (
                   <span className="chip shrink-0 bg-canvas text-muted">{t('admin.hidden')}</span>
                 )}
@@ -350,17 +344,16 @@ function SemesterManager({ onChanged }) {
 
 function CourseHeader({ course }) {
   const { pick, t } = useLang();
-  const token = unitToken(course.unit?.type);
   return (
     <header className="card p-5">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className={`chip ${token.bg} ${token.text}`}>{course.code}</span>
+        <span className="chip bg-accent-soft text-accent">{course.code}</span>
         <span className="chip bg-canvas text-muted">{course.unit?.code}</span>
         <span className="chip bg-canvas text-muted">
           {t('sem.s')} {course.semester}
         </span>
       </div>
-      <h2 className="mt-3 font-display text-xl font-semibold tracking-tight">{pick(course, 'title')}</h2>
+      <h2 className="mt-3 text-xl font-semibold">{pick(course, 'title')}</h2>
     </header>
   );
 }
@@ -406,7 +399,7 @@ function DriveField({ course, onSaved }) {
         </button>
       </div>
       <p className="mt-2 text-xs text-muted">{t('admin.driveHint')}</p>
-      {error && <p className="mt-2 text-xs text-azure-deep">{error}</p>}
+      {error && <p className="mt-2 text-xs text-danger">{error}</p>}
     </section>
   );
 }
@@ -450,7 +443,7 @@ function UploadFile({ course, onAdded }) {
 
   return (
     <form onSubmit={submit} className="card p-5">
-      <p className="font-display text-sm font-semibold uppercase tracking-[.1em] text-muted">{t('admin.uploadFile')}</p>
+      <p className="text-base font-semibold">{t('admin.uploadFile')}</p>
       <p className="mt-1 text-xs text-muted">{t('admin.uploadHint')}</p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -494,12 +487,12 @@ function UploadFile({ course, onAdded }) {
             id="file"
             type="file"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className="field file:mr-3 file:rounded-lg file:border-0 file:bg-azure-soft file:px-3 file:py-1.5 file:text-azure"
+            className="field file:mr-3 file:rounded-lg file:border-0 file:bg-accent-soft file:px-3 file:py-1.5 file:text-accent"
           />
         </div>
       </div>
 
-      {error && <p className="mt-3 text-xs text-azure-deep">{error}</p>}
+      {error && <p className="mt-3 text-xs text-danger">{error}</p>}
 
       <button type="submit" disabled={busy} className="btn-primary mt-4">
         <UploadCloud className="h-4 w-4" strokeWidth={2} />
@@ -549,7 +542,7 @@ function SemesterDriveLinks({ semester, onAdded }) {
 
   return (
     <section className="card p-5">
-      <p className="font-display text-sm font-semibold uppercase tracking-[.1em] text-muted">
+      <p className="text-base font-semibold">
         {t('admin.driveLinks')} · {t('sem.s')} {semester}
       </p>
       <p className="mt-1 text-xs text-muted">{t('admin.driveLinksHint')}</p>
@@ -557,19 +550,16 @@ function SemesterDriveLinks({ semester, onAdded }) {
       {links.length > 0 && (
         <ul className="mt-4 space-y-2">
           {links.map((l) => (
-            <li key={l.id} className="flex items-center gap-3 rounded-xl border border-hair px-3 py-2.5">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-azure-soft text-azure">
-                <KindIcon kind="drive" className="h-4 w-4" />
-              </span>
+            <li key={l.id} className="flex items-center gap-3 rounded-md border border-hair px-3 py-2.5">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{l.label}</p>
-                <p className="truncate font-mono text-xs text-muted">{l.url}</p>
+                <p className="truncate text-xs text-muted">{l.url}</p>
               </div>
               <button
                 type="button"
                 onClick={() => remove(l.id)}
                 aria-label={t('admin.delete')}
-                className="rounded-lg p-2 text-muted transition hover:bg-azure-soft hover:text-azure"
+                className="rounded-lg p-2 text-muted transition hover:bg-accent-soft hover:text-accent"
               >
                 <Trash2 className="h-4 w-4" strokeWidth={1.8} />
               </button>
@@ -601,7 +591,7 @@ function SemesterDriveLinks({ semester, onAdded }) {
           />
         </div>
 
-        {error && <p className="sm:col-span-2 text-xs text-azure-deep">{error}</p>}
+        {error && <p className="sm:col-span-2 text-xs text-danger">{error}</p>}
 
         <button type="submit" disabled={busy} className="btn-primary sm:col-span-2">
           <Plus className="h-4 w-4" strokeWidth={2} />
@@ -645,10 +635,7 @@ function AddLink({ course, onAdded }) {
   return (
     <form onSubmit={submit} className="card p-5">
       <div className="flex items-center gap-2">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-azure-soft text-azure">
-          <Link2 className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-        </span>
-        <p className="font-display text-sm font-semibold uppercase tracking-[.1em] text-muted">{t('admin.addLink')}</p>
+        <p className="text-base font-semibold">{t('admin.addLink')}</p>
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -699,7 +686,7 @@ function AddLink({ course, onAdded }) {
         </div>
       </div>
 
-      {error && <p className="mt-3 text-xs text-azure-deep">{error}</p>}
+      {error && <p className="mt-3 text-xs text-danger">{error}</p>}
 
       <button type="submit" disabled={busy} className="btn-primary mt-4">
         <Plus className="h-4 w-4" strokeWidth={2} />
@@ -728,12 +715,9 @@ function LinkList({ course, onChanged }) {
     <section className="card p-5">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-azure-soft text-azure">
-            <ListChecks className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-          </span>
-          <p className="font-display text-sm font-semibold uppercase tracking-[.1em] text-muted">{t('admin.existing')}</p>
+          <p className="text-base font-semibold">{t('admin.existing')}</p>
         </div>
-        <span className="font-mono text-xs tabular-nums text-muted">{course.resources.length}</span>
+        <span className="text-xs tabular-nums text-muted">{course.resources.length}</span>
       </div>
 
       {course.resources.length === 0 ? (
@@ -742,7 +726,7 @@ function LinkList({ course, onChanged }) {
         <div className="mt-4 space-y-5">
           {groups.map(([key, list]) => (
             <div key={key}>
-              <p className="mb-2 flex items-center gap-2 font-mono text-xs uppercase tracking-[.14em] text-azure">
+              <p className="mb-2 flex items-center gap-2 text-xs text-accent">
                 <KindIcon kind={key === 'drive' ? 'drive' : list[0].kind} className="h-3.5 w-3.5" />
                 {t(`group.${key}`)}
                 <span className="text-muted">· {list.length}</span>
@@ -796,7 +780,7 @@ function EditableResource({ resource, course, chapterName, onRemove, onChanged }
 
   if (editing) {
     return (
-      <li className="rounded-xl border border-azure/40 bg-azure-soft/30 p-3">
+      <li className="rounded-md border border-accent/40 bg-accent-soft/30 p-3">
         <form onSubmit={save} className="grid gap-2.5 sm:grid-cols-2">
           <input
             value={form.label}
@@ -826,7 +810,7 @@ function EditableResource({ resource, course, chapterName, onRemove, onChanged }
               })),
             ]}
           />
-          {error && <p className="text-xs text-azure-deep sm:col-span-2">{error}</p>}
+          {error && <p className="text-xs text-danger sm:col-span-2">{error}</p>}
           <div className="flex gap-2 sm:col-span-2">
             <button type="submit" disabled={busy} className="btn-primary flex-1 text-sm">
               <Check className="h-4 w-4" strokeWidth={2} />
@@ -842,13 +826,10 @@ function EditableResource({ resource, course, chapterName, onRemove, onChanged }
   }
 
   return (
-    <li className="flex items-center gap-3 rounded-xl border border-hair px-3 py-2.5">
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-azure-soft text-azure">
-        <KindIcon kind={resource.kind} className="h-4 w-4" />
-      </span>
+    <li className="flex items-center gap-3 rounded-md border border-hair px-3 py-2.5">
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{resource.label}</p>
-        <p className="truncate font-mono text-xs text-muted">
+        <p className="truncate text-xs text-muted">
           {chapterName(resource.chapter_id)} · {resource.url}
         </p>
       </div>
@@ -860,7 +841,7 @@ function EditableResource({ resource, course, chapterName, onRemove, onChanged }
         onClick={() => { setForm({ label: resource.label, url: resource.url, kind: resource.kind, chapter_id: resource.chapter_id ?? '' }); setEditing(true); }}
         aria-label={t('admin.edit')}
         title={t('admin.edit')}
-        className="rounded-lg p-2 text-muted transition hover:bg-azure-soft hover:text-azure"
+        className="rounded-lg p-2 text-muted transition hover:bg-accent-soft hover:text-accent"
       >
         <Pencil className="h-4 w-4" strokeWidth={1.8} />
       </button>
@@ -869,7 +850,7 @@ function EditableResource({ resource, course, chapterName, onRemove, onChanged }
         onClick={onRemove}
         aria-label={t('admin.delete')}
         title={t('admin.delete')}
-        className="rounded-lg p-2 text-muted transition hover:bg-azure-soft hover:text-azure"
+        className="rounded-lg p-2 text-muted transition hover:bg-accent-soft hover:text-accent"
       >
         <Trash2 className="h-4 w-4" strokeWidth={1.8} />
       </button>
@@ -908,11 +889,8 @@ function ChapterManager({ course, onChanged }) {
   return (
     <section className="card p-5">
       <div className="flex items-center gap-2">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-azure-soft text-azure">
-          <BookOpen className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-        </span>
-        <p className="font-display text-sm font-semibold uppercase tracking-[.1em] text-muted">{t('admin.chapters')}</p>
-        <span className="ml-auto font-mono text-xs tabular-nums text-muted">{course.chapters.length}</span>
+        <p className="text-base font-semibold">{t('admin.chapters')}</p>
+        <span className="ml-auto text-xs tabular-nums text-muted">{course.chapters.length}</span>
       </div>
       <p className="mt-1 text-xs text-muted">{t('admin.chaptersHint')}</p>
 
@@ -927,7 +905,7 @@ function ChapterManager({ course, onChanged }) {
       )}
 
       {adding ? (
-        <form onSubmit={add} className="mt-3 grid gap-2.5 rounded-xl border border-azure/40 bg-azure-soft/30 p-3 sm:grid-cols-2">
+        <form onSubmit={add} className="mt-3 grid gap-2.5 rounded-md border border-accent/40 bg-accent-soft/30 p-3 sm:grid-cols-2">
           <input
             autoFocus
             value={draft.title_fr}
@@ -981,7 +959,7 @@ function ChapterItem({ chapter, onRemove, onChanged }) {
 
   if (editing) {
     return (
-      <li className="rounded-xl border border-azure/40 bg-azure-soft/30 p-3">
+      <li className="rounded-md border border-accent/40 bg-accent-soft/30 p-3">
         <form onSubmit={save} className="grid gap-2.5 sm:grid-cols-2">
           <input value={form.title_fr} onChange={(e) => setForm({ ...form, title_fr: e.target.value })} className="field" placeholder={t('admin.chapterTitle')} />
           <input value={form.title_en} onChange={(e) => setForm({ ...form, title_en: e.target.value })} className="field" placeholder={t('admin.chapterTitleEn')} />
@@ -998,15 +976,15 @@ function ChapterItem({ chapter, onRemove, onChanged }) {
   }
 
   return (
-    <li className="flex items-center gap-3 rounded-xl border border-hair px-3 py-2.5">
-      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-azure-soft font-mono text-xs font-semibold text-azure">
+    <li className="flex items-center gap-3 rounded-md border border-hair px-3 py-2.5">
+      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-accent-soft text-xs font-semibold text-accent">
         {String(chapter.position).padStart(2, '0')}
       </span>
       <span className="min-w-0 flex-1 truncate text-sm font-medium">{pick(chapter, 'title')}</span>
-      <button type="button" onClick={() => { setForm({ title_fr: chapter.title_fr, title_en: chapter.title_en }); setEditing(true); }} aria-label={t('admin.edit')} title={t('admin.edit')} className="rounded-lg p-2 text-muted transition hover:bg-azure-soft hover:text-azure">
+      <button type="button" onClick={() => { setForm({ title_fr: chapter.title_fr, title_en: chapter.title_en }); setEditing(true); }} aria-label={t('admin.edit')} title={t('admin.edit')} className="rounded-lg p-2 text-muted transition hover:bg-accent-soft hover:text-accent">
         <Pencil className="h-4 w-4" strokeWidth={1.8} />
       </button>
-      <button type="button" onClick={onRemove} aria-label={t('admin.delete')} title={t('admin.delete')} className="rounded-lg p-2 text-muted transition hover:bg-azure-soft hover:text-azure">
+      <button type="button" onClick={onRemove} aria-label={t('admin.delete')} title={t('admin.delete')} className="rounded-lg p-2 text-muted transition hover:bg-accent-soft hover:text-accent">
         <Trash2 className="h-4 w-4" strokeWidth={1.8} />
       </button>
     </li>
@@ -1032,11 +1010,8 @@ function AiHistory() {
   return (
     <section className="card mt-8 p-5">
       <div className="flex items-center gap-2">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-azure-soft text-azure">
-          <MessageSquare className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-        </span>
-        <p className="font-display text-sm font-semibold uppercase tracking-[.1em] text-muted">{t('admin.aiHistory')}</p>
-        {rows && <span className="ml-auto font-mono text-xs tabular-nums text-muted">{rows.length}</span>}
+        <p className="text-base font-semibold">{t('admin.aiHistory')}</p>
+        {rows && <span className="ml-auto text-xs tabular-nums text-muted">{rows.length}</span>}
       </div>
       <p className="mt-1 text-xs text-muted">{t('admin.aiHistoryHint')}</p>
 
@@ -1051,22 +1026,22 @@ function AiHistory() {
           {rows.map((r) => {
             const open = openId === r.id;
             return (
-              <li key={r.id} className="rounded-xl border border-hair p-3">
+              <li key={r.id} className="rounded-md border border-hair p-3">
                 <div className="flex items-start gap-3">
-                  <span className="chip mt-0.5 shrink-0 bg-azure-soft text-azure">{r.course_code}</span>
+                  <span className="chip mt-0.5 shrink-0 bg-accent-soft text-accent">{r.course_code}</span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium">{r.question}</p>
-                    <p className="mt-0.5 font-mono text-xs text-muted">{r.created_at}</p>
+                    <p className="mt-0.5 text-xs text-muted">{r.created_at}</p>
                     {open && r.answer && (
                       <p className="mt-2 whitespace-pre-wrap rounded-lg bg-canvas p-3 text-sm leading-relaxed text-muted">{r.answer}</p>
                     )}
                     {r.answer && (
-                      <button type="button" onClick={() => setOpenId(open ? null : r.id)} className="mt-2 font-mono text-xs uppercase tracking-[.12em] text-azure hover:underline">
+                      <button type="button" onClick={() => setOpenId(open ? null : r.id)} className="mt-2 text-xs text-accent hover:underline">
                         {open ? t('admin.aiHideAnswer') : t('admin.aiShowAnswer')}
                       </button>
                     )}
                   </div>
-                  <button type="button" onClick={() => remove(r.id)} aria-label={t('admin.delete')} title={t('admin.delete')} className="rounded-lg p-2 text-muted transition hover:bg-azure-soft hover:text-azure">
+                  <button type="button" onClick={() => remove(r.id)} aria-label={t('admin.delete')} title={t('admin.delete')} className="rounded-lg p-2 text-muted transition hover:bg-accent-soft hover:text-accent">
                     <Trash2 className="h-4 w-4" strokeWidth={1.8} />
                   </button>
                 </div>

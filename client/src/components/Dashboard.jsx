@@ -1,10 +1,8 @@
 import { useMemo } from 'react';
-import { motion } from 'framer-motion';
-import { PlayCircle } from 'lucide-react';
 import { useLang } from '../lib/i18n.jsx';
 import { courseDoneCount, useProgressVersion } from '../lib/progress.js';
 import { getLastViewed, useRecentVersion } from '../lib/recent.js';
-import { CreditRing } from './ui.jsx';
+import { ProgressBar } from './ui.jsx';
 
 export default function Dashboard({ curriculum, onContinue }) {
   const { t, pick } = useLang();
@@ -33,36 +31,25 @@ export default function Dashboard({ curriculum, onContinue }) {
   if (!totalChapters) return null;
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: 0.1 }}
-      className="mx-auto mt-8 max-w-6xl px-5"
-    >
-      <div className="card flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
-          <CreditRing value={Math.round(pct * 100)} max={100} suffix="%" size={92} stroke={7} label={t('dash.progress')} />
-          <div className="min-w-0">
-            <p className="font-mono text-xs uppercase tracking-[.18em] text-muted">{t('dash.title')}</p>
-            <p className="mt-1 font-display text-lg font-semibold tabular-nums">
-              {doneChapters}/{totalChapters} <span className="text-sm font-medium text-muted">{t('stats.chapters')}</span>
-            </p>
-          </div>
-        </div>
-
-        {lastCourse ? (
-          <button
-            type="button"
-            onClick={() => onContinue(lastCourse)}
-            className="btn-primary text-sm sm:w-auto"
-          >
-            <PlayCircle className="h-4 w-4" strokeWidth={2} />
-            {t('dash.continue')} — {lastCourse.code} · {pick(lastCourse, 'title')}
-          </button>
-        ) : (
-          <p className="text-sm text-muted">{t('dash.empty')}</p>
-        )}
+    <section className="mt-8 max-w-xl">
+      <div className="flex items-baseline justify-between gap-4 text-sm">
+        <h2 className="font-semibold">{t('dash.title')}</h2>
+        <p className="tabular-nums text-muted">
+          {doneChapters}/{totalChapters} {t('card.chapters')}
+        </p>
       </div>
-    </motion.section>
+      <div className="mt-2">
+        <ProgressBar value={pct} label={t('dash.title')} />
+      </div>
+      {lastCourse ? (
+        <button type="button" onClick={() => onContinue(lastCourse)} className="btn-primary mt-4 max-w-full">
+          <span className="truncate">
+            {t('dash.continue')} {pick(lastCourse, 'title')}
+          </span>
+        </button>
+      ) : (
+        <p className="mt-3 text-sm text-muted">{t('dash.empty')}</p>
+      )}
+    </section>
   );
 }

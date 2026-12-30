@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Github, Globe, Linkedin, ShieldCheck } from 'lucide-react';
+import { Github, Globe, Linkedin } from 'lucide-react';
 
 const SOCIALS = [
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/rayane-terki-334b19378/', Icon: Linkedin },
@@ -7,7 +7,7 @@ const SOCIALS = [
   { label: 'Portfolio', href: 'https://portdolio-beta.vercel.app/', Icon: Globe },
 ];
 import { useLang } from '../lib/i18n.jsx';
-import { Logo } from './ui.jsx';
+import Logo from './Logo.jsx';
 
 export default function Footer({ program }) {
   const { t } = useLang();
@@ -23,36 +23,21 @@ export default function Footer({ program }) {
   ].filter(([, href]) => Boolean(href));
 
   return (
-    <footer className="mt-20 border-t border-hair bg-surface/60 backdrop-blur">
-      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-10 md:grid-cols-[1.2fr_1fr]">
+    <footer className="mt-20 border-t border-hair bg-surface">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-5 md:grid-cols-[1.2fr_1fr]">
         <div>
-          <div className="flex items-center gap-3">
-            <Logo className="h-9 w-9" />
-            <div className="leading-tight">
-              <p className="font-display text-sm font-semibold">Master Informatique Visuelle</p>
-              <p className="font-mono text-xs uppercase tracking-[.16em] text-muted">USTHB · {program?.accreditation ?? '2021-2022'}</p>
-            </div>
-          </div>
-          <p className="mt-4 max-w-md text-xs leading-relaxed text-muted">{t('footer.note')}</p>
-          <Link to="/admin" className="btn-ghost mt-4 px-3 py-2 text-xs">
-            <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.9} />
-            {t('nav.admin')}
-          </Link>
+          <Logo className="h-10" />
+          <p className="mt-4 max-w-md text-sm leading-relaxed text-muted">{t('hero.university')}</p>
+          <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">{t('footer.note')}</p>
         </div>
 
         <nav aria-label={t('footer.links')}>
-          <p className="font-mono text-xs uppercase tracking-[.18em] text-muted">{t('footer.links')}</p>
-          <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
+          <h2 className="font-semibold">{t('footer.links')}</h2>
+          <ul className="mt-3 grid gap-x-6 sm:grid-cols-2">
             {quick.map(([label, href]) => (
               <li key={label}>
-                <a
-                  href={href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="group inline-flex items-center gap-1.5 text-sm text-muted transition hover:text-azure"
-                >
+                <a href={href} target="_blank" rel="noreferrer" className="inline-block py-1.5 text-sm text-muted transition-colors hover:text-ink">
                   {label}
-                  <ArrowUpRight className="h-3.5 w-3.5 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5" strokeWidth={2} />
                 </a>
               </li>
             ))}
@@ -60,23 +45,16 @@ export default function Footer({ program }) {
         </nav>
       </div>
 
-      <div className="border-t border-hair/70">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <span className="font-mono text-xs uppercase tracking-[.14em] text-muted">
-            © {new Date().getFullYear()} · Master Informatique Visuelle · USTHB
-          </span>
-          <div className="flex items-center gap-1">
+      <div className="border-t border-hair">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 px-4 py-3 text-sm text-muted sm:px-5">
+          <span>© {new Date().getFullYear()} Rayane Terki</span>
+          <div className="-mx-2.5 flex items-center gap-1">
+            <Link to="/admin" className="p-2.5 transition-colors hover:text-ink">
+              {t('nav.admin')}
+            </Link>
             {SOCIALS.map(({ label, href, Icon }) => (
-              <a
-                key={label}
-                href={href}
-                target="_blank"
-                rel="noreferrer"
-                aria-label={label}
-                title={label}
-                className="rounded-lg p-2 text-muted transition hover:bg-azure-soft hover:text-azure"
-              >
-                <Icon className="h-4 w-4" strokeWidth={1.9} />
+              <a key={label} href={href} target="_blank" rel="noreferrer" aria-label={label} title={label} className="p-2.5 transition-colors hover:text-ink">
+                <Icon className="h-4 w-4" strokeWidth={1.75} />
               </a>
             ))}
           </div>
