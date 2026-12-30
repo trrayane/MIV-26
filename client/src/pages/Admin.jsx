@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, FolderOpen, LogOut, Pencil, Plus, Trash2, UploadCloud } from 'lucide-react';
 import { api, getToken, setToken } from '../lib/api.js';
 import { useLang } from '../lib/i18n.jsx';
 import { KindIcon, Select, Skeleton, Toggle } from '../components/ui.jsx';
+import { Underlined } from '../components/Doodle.jsx';
 import { groupResources } from '../lib/resourceGroups.js';
 
 const KINDS = ['drive', 'pdf', 'video', 'course', 'tool', 'reference', 'lab', 'platform'];
@@ -41,7 +41,7 @@ export default function Admin() {
 }
 
 function Shell({ children }) {
-  return <div className="mx-auto max-w-6xl px-4 py-8 sm:px-5 sm:py-12">{children}</div>;
+  return <div className="mx-auto max-w-7xl px-4 py-8 sm:px-5 sm:py-12">{children}</div>;
 }
 
 /* ------------------------------------------------------------- sign-in */
@@ -69,13 +69,8 @@ function SignIn({ onSuccess }) {
 
   return (
     <Shell>
-      <motion.div
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        className="card mx-auto max-w-md p-7"
-      >
-        <h1 className="mt-4 text-2xl font-semibold">{t('admin.title')}</h1>
+      <div className="card mx-auto max-w-md p-6">
+        <h1 className="text-2xl font-semibold">{t('admin.title')}</h1>
         <p className="mt-1.5 text-sm text-muted">{t('admin.loginIntro')}</p>
 
         <form onSubmit={submit} className="mt-6">
@@ -95,10 +90,7 @@ function SignIn({ onSuccess }) {
           </button>
         </form>
 
-        <Link to="/" className="mt-4 inline-block text-xs text-muted hover:text-accent">
-          {t('admin.backToHub')}
-        </Link>
-      </motion.div>
+      </div>
     </Shell>
   );
 }
@@ -156,7 +148,7 @@ function Workspace({ onSignOut }) {
     <Shell>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold">{t('admin.title')}</h1>
+          <h1 className="text-4xl font-bold leading-tight"><Underlined>{t('admin.title')}</Underlined></h1>
           <p className="mt-1.5 max-w-lg text-sm text-muted">{t('admin.subtitle')}</p>
         </div>
         <button type="button" onClick={onSignOut} className="btn-ghost text-sm">
@@ -165,18 +157,23 @@ function Workspace({ onSignOut }) {
         </button>
       </div>
 
-      <AssistantToggle onChanged={(msg) => flash(msg)} />
-      <SemesterManager onChanged={(msg) => flash(msg)} />
-      <AiHistory />
+      <div className="mt-8 grid gap-6 lg:grid-cols-2 lg:items-start">
+        <div className="min-w-0 space-y-6">
+          <AssistantToggle onChanged={(msg) => flash(msg)} />
+          <AiHistory />
+        </div>
+        <SemesterManager onChanged={(msg) => flash(msg)} />
+      </div>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[280px_1fr] lg:items-start">
+      <div className="mt-6 grid gap-6 lg:grid-cols-[280px_1fr] lg:items-start">
         <nav aria-label={t('admin.pickCourse')} className="card scroll-slim max-h-[45vh] overflow-y-auto p-3 lg:sticky lg:top-24 lg:max-h-[70vh]">
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('admin.searchModule')}
-            className="field mb-3 text-sm"
+            aria-label={t('admin.searchModule')}
+            className="field mb-3"
           />
           {coursesLoading && (
             <div className="space-y-2 p-1">
@@ -275,10 +272,10 @@ function AssistantToggle({ onChanged }) {
   if (enabled === null) return null;
 
   return (
-    <section className="card mt-8 flex w-full items-center p-5">
+    <section className="card flex w-full items-center p-5">
       <Toggle checked={enabled} onChange={toggle} label={t('admin.assistant')} />
       <div className="ml-3 flex-1">
-        <p className="text-base font-semibold">{t('admin.assistant')}</p>
+        <h2 className="text-base font-semibold">{t('admin.assistant')}</h2>
         <p className="mt-0.5 text-xs text-muted">{t('admin.assistantHint')}</p>
       </div>
       <span className={`chip ml-3 flex-none ${enabled ? 'bg-accent-soft text-accent' : 'bg-canvas text-muted'}`}>
@@ -303,16 +300,14 @@ function SemesterManager({ onChanged }) {
   };
 
   return (
-    <section className="card mt-8 w-full p-5">
-      <div className="flex items-center gap-2">
-        <p className="text-base font-semibold">{t('admin.semesters')}</p>
-      </div>
+    <section className="card w-full p-5">
+      <h2 className="text-base font-semibold">{t('admin.semesters')}</h2>
       <p className="mt-1 text-xs text-muted">{t('admin.semestersHint')}</p>
 
-      <ul className="mt-4 space-y-2">
+      <ul className="mt-4 divide-y divide-hair border-t border-hair">
         {semesters.map((s) => (
-          <li key={s.number} className="rounded-md border border-hair">
-            <div className="flex items-center px-3 py-2.5">
+          <li key={s.number}>
+            <div className="flex items-center py-2.5">
               <Toggle checked={!!s.visible} onChange={() => toggle(s.number, !s.visible)} label={`${t('sem.s')} ${s.number}`} />
               <span className="ml-3 flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">
                 <span className="truncate">{pick(s, 'label')}</span>
@@ -331,7 +326,7 @@ function SemesterManager({ onChanged }) {
               </button>
             </div>
             {open === s.number && (
-              <div className="border-t border-hair p-3">
+              <div className="pb-5 pt-1">
                 <SemesterDriveLinks semester={s.number} onAdded={() => onChanged(t('admin.saved'))} />
               </div>
             )}
@@ -443,7 +438,7 @@ function UploadFile({ course, onAdded }) {
 
   return (
     <form onSubmit={submit} className="card p-5">
-      <p className="text-base font-semibold">{t('admin.uploadFile')}</p>
+      <h3 className="text-base font-semibold">{t('admin.uploadFile')}</h3>
       <p className="mt-1 text-xs text-muted">{t('admin.uploadHint')}</p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -487,7 +482,7 @@ function UploadFile({ course, onAdded }) {
             id="file"
             type="file"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className="field file:mr-3 file:rounded-lg file:border-0 file:bg-accent-soft file:px-3 file:py-1.5 file:text-accent"
+            className="field file:mr-3 py-2 file:rounded file:border-0 file:bg-accent-soft file:px-2.5 file:py-0.5 file:text-accent"
           />
         </div>
       </div>
@@ -541,16 +536,16 @@ function SemesterDriveLinks({ semester, onAdded }) {
   };
 
   return (
-    <section className="card p-5">
-      <p className="text-base font-semibold">
+    <section>
+      <p className="text-sm font-semibold">
         {t('admin.driveLinks')} · {t('sem.s')} {semester}
       </p>
       <p className="mt-1 text-xs text-muted">{t('admin.driveLinksHint')}</p>
 
       {links.length > 0 && (
-        <ul className="mt-4 space-y-2">
+        <ul className="mt-3 divide-y divide-hair border-y border-hair">
           {links.map((l) => (
-            <li key={l.id} className="flex items-center gap-3 rounded-md border border-hair px-3 py-2.5">
+            <li key={l.id} className="flex items-center gap-3 py-2">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{l.label}</p>
                 <p className="truncate text-xs text-muted">{l.url}</p>
@@ -559,7 +554,7 @@ function SemesterDriveLinks({ semester, onAdded }) {
                 type="button"
                 onClick={() => remove(l.id)}
                 aria-label={t('admin.delete')}
-                className="rounded-lg p-2 text-muted transition hover:bg-accent-soft hover:text-accent"
+                className="rounded-md p-2 text-muted transition hover:bg-accent-soft hover:text-accent"
               >
                 <Trash2 className="h-4 w-4" strokeWidth={1.8} />
               </button>
@@ -634,9 +629,7 @@ function AddLink({ course, onAdded }) {
 
   return (
     <form onSubmit={submit} className="card p-5">
-      <div className="flex items-center gap-2">
-        <p className="text-base font-semibold">{t('admin.addLink')}</p>
-      </div>
+      <h3 className="text-base font-semibold">{t('admin.addLink')}</h3>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <div>
@@ -714,9 +707,7 @@ function LinkList({ course, onChanged }) {
   return (
     <section className="card p-5">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <p className="text-base font-semibold">{t('admin.existing')}</p>
-        </div>
+        <h3 className="text-base font-semibold">{t('admin.existing')}</h3>
         <span className="text-xs tabular-nums text-muted">{course.resources.length}</span>
       </div>
 
@@ -726,12 +717,12 @@ function LinkList({ course, onChanged }) {
         <div className="mt-4 space-y-5">
           {groups.map(([key, list]) => (
             <div key={key}>
-              <p className="mb-2 flex items-center gap-2 text-xs text-accent">
+              <h4 className="mb-2 flex items-center gap-2 text-sm font-medium text-muted">
                 <KindIcon kind={key === 'drive' ? 'drive' : list[0].kind} className="h-3.5 w-3.5" />
                 {t(`group.${key}`)}
-                <span className="text-muted">· {list.length}</span>
-              </p>
-              <ul className="space-y-2">
+                <span>· {list.length}</span>
+              </h4>
+              <ul className="divide-y divide-hair border-y border-hair">
                 {list.map((r) => (
                   <EditableResource
                     key={r.id}
@@ -780,7 +771,7 @@ function EditableResource({ resource, course, chapterName, onRemove, onChanged }
 
   if (editing) {
     return (
-      <li className="rounded-md border border-accent/40 bg-accent-soft/30 p-3">
+      <li className="rounded-md bg-accent-soft p-3">
         <form onSubmit={save} className="grid gap-2.5 sm:grid-cols-2">
           <input
             value={form.label}
@@ -826,7 +817,7 @@ function EditableResource({ resource, course, chapterName, onRemove, onChanged }
   }
 
   return (
-    <li className="flex items-center gap-3 rounded-md border border-hair px-3 py-2.5">
+    <li className="flex items-center gap-3 py-2">
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{resource.label}</p>
         <p className="truncate text-xs text-muted">
@@ -841,7 +832,7 @@ function EditableResource({ resource, course, chapterName, onRemove, onChanged }
         onClick={() => { setForm({ label: resource.label, url: resource.url, kind: resource.kind, chapter_id: resource.chapter_id ?? '' }); setEditing(true); }}
         aria-label={t('admin.edit')}
         title={t('admin.edit')}
-        className="rounded-lg p-2 text-muted transition hover:bg-accent-soft hover:text-accent"
+        className="rounded-md p-2 text-muted transition hover:bg-accent-soft hover:text-accent"
       >
         <Pencil className="h-4 w-4" strokeWidth={1.8} />
       </button>
@@ -850,7 +841,7 @@ function EditableResource({ resource, course, chapterName, onRemove, onChanged }
         onClick={onRemove}
         aria-label={t('admin.delete')}
         title={t('admin.delete')}
-        className="rounded-lg p-2 text-muted transition hover:bg-accent-soft hover:text-accent"
+        className="rounded-md p-2 text-muted transition hover:bg-accent-soft hover:text-accent"
       >
         <Trash2 className="h-4 w-4" strokeWidth={1.8} />
       </button>
@@ -889,7 +880,7 @@ function ChapterManager({ course, onChanged }) {
   return (
     <section className="card p-5">
       <div className="flex items-center gap-2">
-        <p className="text-base font-semibold">{t('admin.chapters')}</p>
+        <h3 className="text-base font-semibold">{t('admin.chapters')}</h3>
         <span className="ml-auto text-xs tabular-nums text-muted">{course.chapters.length}</span>
       </div>
       <p className="mt-1 text-xs text-muted">{t('admin.chaptersHint')}</p>
@@ -897,7 +888,7 @@ function ChapterManager({ course, onChanged }) {
       {course.chapters.length === 0 ? (
         <p className="mt-4 text-sm text-muted">{t('admin.noChapters')}</p>
       ) : (
-        <ol className="mt-4 space-y-2">
+        <ol className="mt-4 divide-y divide-hair border-y border-hair">
           {course.chapters.map((ch) => (
             <ChapterItem key={ch.id} chapter={ch} onRemove={() => remove(ch.id)} onChanged={onChanged} />
           ))}
@@ -905,7 +896,7 @@ function ChapterManager({ course, onChanged }) {
       )}
 
       {adding ? (
-        <form onSubmit={add} className="mt-3 grid gap-2.5 rounded-md border border-accent/40 bg-accent-soft/30 p-3 sm:grid-cols-2">
+        <form onSubmit={add} className="mt-3 grid gap-2.5 rounded-md bg-accent-soft p-3 sm:grid-cols-2">
           <input
             autoFocus
             value={draft.title_fr}
@@ -959,7 +950,7 @@ function ChapterItem({ chapter, onRemove, onChanged }) {
 
   if (editing) {
     return (
-      <li className="rounded-md border border-accent/40 bg-accent-soft/30 p-3">
+      <li className="rounded-md bg-accent-soft p-3">
         <form onSubmit={save} className="grid gap-2.5 sm:grid-cols-2">
           <input value={form.title_fr} onChange={(e) => setForm({ ...form, title_fr: e.target.value })} className="field" placeholder={t('admin.chapterTitle')} />
           <input value={form.title_en} onChange={(e) => setForm({ ...form, title_en: e.target.value })} className="field" placeholder={t('admin.chapterTitleEn')} />
@@ -976,15 +967,15 @@ function ChapterItem({ chapter, onRemove, onChanged }) {
   }
 
   return (
-    <li className="flex items-center gap-3 rounded-md border border-hair px-3 py-2.5">
-      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-accent-soft text-xs font-semibold text-accent">
-        {String(chapter.position).padStart(2, '0')}
+    <li className="flex items-center gap-3 py-2">
+      <span className="w-5 shrink-0 text-sm tabular-nums text-muted">
+        {chapter.position}
       </span>
       <span className="min-w-0 flex-1 truncate text-sm font-medium">{pick(chapter, 'title')}</span>
-      <button type="button" onClick={() => { setForm({ title_fr: chapter.title_fr, title_en: chapter.title_en }); setEditing(true); }} aria-label={t('admin.edit')} title={t('admin.edit')} className="rounded-lg p-2 text-muted transition hover:bg-accent-soft hover:text-accent">
+      <button type="button" onClick={() => { setForm({ title_fr: chapter.title_fr, title_en: chapter.title_en }); setEditing(true); }} aria-label={t('admin.edit')} title={t('admin.edit')} className="rounded-md p-2 text-muted transition hover:bg-accent-soft hover:text-accent">
         <Pencil className="h-4 w-4" strokeWidth={1.8} />
       </button>
-      <button type="button" onClick={onRemove} aria-label={t('admin.delete')} title={t('admin.delete')} className="rounded-lg p-2 text-muted transition hover:bg-accent-soft hover:text-accent">
+      <button type="button" onClick={onRemove} aria-label={t('admin.delete')} title={t('admin.delete')} className="rounded-md p-2 text-muted transition hover:bg-accent-soft hover:text-accent">
         <Trash2 className="h-4 w-4" strokeWidth={1.8} />
       </button>
     </li>
@@ -1008,9 +999,9 @@ function AiHistory() {
   };
 
   return (
-    <section className="card mt-8 p-5">
+    <section className="card p-5">
       <div className="flex items-center gap-2">
-        <p className="text-base font-semibold">{t('admin.aiHistory')}</p>
+        <h2 className="text-base font-semibold">{t('admin.aiHistory')}</h2>
         {rows && <span className="ml-auto text-xs tabular-nums text-muted">{rows.length}</span>}
       </div>
       <p className="mt-1 text-xs text-muted">{t('admin.aiHistoryHint')}</p>
@@ -1022,18 +1013,18 @@ function AiHistory() {
       ) : rows.length === 0 ? (
         <p className="mt-4 text-sm text-muted">{t('admin.aiEmpty')}</p>
       ) : (
-        <ul className="mt-4 space-y-2">
+        <ul className="scroll-slim mt-4 max-h-96 divide-y divide-hair overflow-y-auto border-t border-hair">
           {rows.map((r) => {
             const open = openId === r.id;
             return (
-              <li key={r.id} className="rounded-md border border-hair p-3">
+              <li key={r.id} className="py-3">
                 <div className="flex items-start gap-3">
                   <span className="chip mt-0.5 shrink-0 bg-accent-soft text-accent">{r.course_code}</span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium">{r.question}</p>
                     <p className="mt-0.5 text-xs text-muted">{r.created_at}</p>
                     {open && r.answer && (
-                      <p className="mt-2 whitespace-pre-wrap rounded-lg bg-canvas p-3 text-sm leading-relaxed text-muted">{r.answer}</p>
+                      <p className="mt-2 whitespace-pre-wrap rounded-md bg-canvas p-3 text-sm leading-relaxed text-muted">{r.answer}</p>
                     )}
                     {r.answer && (
                       <button type="button" onClick={() => setOpenId(open ? null : r.id)} className="mt-2 text-xs text-accent hover:underline">
@@ -1041,7 +1032,7 @@ function AiHistory() {
                       </button>
                     )}
                   </div>
-                  <button type="button" onClick={() => remove(r.id)} aria-label={t('admin.delete')} title={t('admin.delete')} className="rounded-lg p-2 text-muted transition hover:bg-accent-soft hover:text-accent">
+                  <button type="button" onClick={() => remove(r.id)} aria-label={t('admin.delete')} title={t('admin.delete')} className="rounded-md p-2 text-muted transition hover:bg-accent-soft hover:text-accent">
                     <Trash2 className="h-4 w-4" strokeWidth={1.8} />
                   </button>
                 </div>

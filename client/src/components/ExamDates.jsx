@@ -30,12 +30,12 @@ function AddDeadlineForm({ courses, onAdded, onClose }) {
   };
 
   return (
-    <form onSubmit={submit} className="mt-3 space-y-2 rounded-md border border-hair bg-surface p-3">
+    <form onSubmit={submit} className="mt-3 space-y-2 card p-3">
       <input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         placeholder={t('exams.titlePlaceholder')}
-        className="field text-sm"
+        className="field"
         autoFocus
       />
       <div className="grid gap-2 sm:grid-cols-2">
@@ -98,9 +98,9 @@ export default function ExamDates({ semester, courses }) {
   };
 
   return (
-    <section className="lg:border-l lg:border-hair lg:pl-8">
+    <section className="card bg-note p-5">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">{t('exams.title')}</h2>
+        <h2 className="text-xl font-semibold">{t('exams.title')}</h2>
         <button type="button" onClick={toggleForm} aria-expanded={formOpen} aria-label={t('exams.add')} title={t('exams.add')} className="btn-ghost p-2.5">
           {formOpen ? <X className="h-4 w-4" strokeWidth={2} /> : <Plus className="h-4 w-4" strokeWidth={2} />}
         </button>
@@ -118,12 +118,12 @@ export default function ExamDates({ semester, courses }) {
       {upcoming.length === 0 ? (
         <p className="mt-3 text-sm text-muted">{t('exams.empty')}</p>
       ) : (
-        <ul className="mt-2 divide-y divide-hair">
+        <ul className="mt-2 divide-y divide-ink/20">
           {upcoming.map((r) => {
             const n = daysUntil(r.date);
             return (
               <li key={r.id} className="flex items-center gap-4 py-3">
-                <span className="w-14 shrink-0 text-sm font-semibold tabular-nums">{fmtDate(r.date)}</span>
+                <span className="w-[4.25rem] shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums">{fmtDate(r.date)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{pick(r, 'title')}</span>
                   <span className="block text-sm text-muted">

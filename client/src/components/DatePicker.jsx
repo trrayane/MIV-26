@@ -72,7 +72,7 @@ export default function DatePicker({ value, onChange, placeholder = 'jj/mm/aaaa'
               <button
                 type="button"
                 onClick={() => setViewDate(new Date(year, month - 1, 1))}
-                className="rounded-lg p-1.5 text-muted transition hover:bg-canvas hover:text-accent"
+                className="rounded-md p-1.5 text-muted transition hover:bg-canvas hover:text-accent"
                 aria-label="Previous month"
               >
                 <ChevronLeft className="h-4 w-4" strokeWidth={2} />
@@ -81,7 +81,7 @@ export default function DatePicker({ value, onChange, placeholder = 'jj/mm/aaaa'
               <button
                 type="button"
                 onClick={() => setViewDate(new Date(year, month + 1, 1))}
-                className="rounded-lg p-1.5 text-muted transition hover:bg-canvas hover:text-accent"
+                className="rounded-md p-1.5 text-muted transition hover:bg-canvas hover:text-accent"
                 aria-label="Next month"
               >
                 <ChevronRight className="h-4 w-4" strokeWidth={2} />
@@ -103,7 +103,7 @@ export default function DatePicker({ value, onChange, placeholder = 'jj/mm/aaaa'
                     key={i}
                     type="button"
                     onClick={() => pick(d)}
-                    className={`rounded-lg py-1.5 text-sm transition ${
+                    className={`rounded-md py-1.5 text-sm transition ${
                       isSelected
                         ? 'bg-accent font-semibold text-on-accent'
                         : isToday

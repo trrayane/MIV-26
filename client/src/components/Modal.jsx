@@ -30,7 +30,7 @@ export default function Modal({ title, onClose, children }) {
           type="button"
           onClick={onClose}
           aria-label={t('account.close')}
-          className="absolute right-4 top-4 rounded-lg p-1.5 text-muted transition hover:bg-accent-soft hover:text-accent"
+          className="absolute right-4 top-4 rounded-md p-1.5 text-muted transition hover:bg-accent-soft hover:text-accent"
         >
           <X className="h-4 w-4" strokeWidth={2} />
         </button>

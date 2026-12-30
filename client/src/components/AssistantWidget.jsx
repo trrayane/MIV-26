@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { MessageCircle, Send, X } from 'lucide-react';
 import { useLang } from '../lib/i18n.jsx';
@@ -60,32 +61,49 @@ export default function AssistantWidget({ curriculum, semester }) {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-label={t('assistant.title')}
-        className="fixed bottom-5 right-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-accent text-on-accent shadow-lift"
-      >
-        {open ? <X className="h-5 w-5" strokeWidth={2} /> : <MessageCircle className="h-6 w-6" strokeWidth={1.9} />}
-      </button>
+      {createPortal(
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-label={t('assistant.title')}
+          title={t('assistant.title')}
+          aria-expanded={open}
+          className={`btn px-3 ${open ? 'bg-accent-soft text-accent' : 'text-muted hover:text-ink'}`}
+        >
+          <MessageCircle className="h-4 w-4" strokeWidth={2} />
+          <span className="hidden md:inline">{t('assistant.short')}</span>
+        </button>,
+        document.getElementById('assistant-slot')
+      )}
 
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: 16, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.97 }}
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.2 }}
-            className="card fixed bottom-24 right-5 z-40 flex h-[80vh] max-h-[720px] w-[94vw] max-w-lg flex-col p-5 shadow-lift"
+            role="dialog"
+            aria-label={t('assistant.title')}
+            onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
+            className={`card fixed inset-x-4 top-[4.5rem] z-40 flex flex-col p-5 shadow-lift sm:left-auto sm:right-5 sm:w-full ${
+              student && aiKey ? 'h-[80dvh] max-h-[720px] sm:max-w-lg' : 'sm:max-w-sm'
+            }`}
           >
-            <div className="flex items-center gap-2">
-              <p className="text-base font-semibold">
-                {t('assistant.title')}
-              </p>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold">{t('assistant.title')}</h2>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label={t('detail.close')}
+                className="-mr-1.5 rounded-xl p-2 text-muted transition-colors hover:bg-accent-soft hover:text-accent"
+              >
+                <X className="h-4 w-4" strokeWidth={2} />
+              </button>
             </div>
 
             {!student ? (
-              <div className="mt-3 flex flex-1 items-center justify-center">
+              <div className="mt-1">
                 <SignInGate />
               </div>
             ) : !aiKey ? (
@@ -124,9 +142,10 @@ export default function AssistantWidget({ curriculum, semester }) {
                     value={question}
                     onChange={(e) => setQuestion(e.target.value)}
                     placeholder={t('assistant.placeholder')}
-                    className="field flex-1 text-sm"
+                    aria-label={t('assistant.placeholder')}
+                    className="field flex-1"
                   />
-                  <button type="submit" disabled={busy || !question.trim()} className="btn-primary px-3">
+                  <button type="submit" aria-label={t('assistant.send')} disabled={busy || !question.trim()} className="btn-primary px-3">
                     <Send className="h-4 w-4" strokeWidth={2} />
                   </button>
                 </form>

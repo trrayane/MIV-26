@@ -111,9 +111,9 @@ export function ProgressBar({ value = 0, label }) {
       aria-valuenow={pct}
       aria-valuemin={0}
       aria-valuemax={100}
-      className="h-1.5 w-full overflow-hidden rounded-full bg-hair"
+      className="bar"
     >
-      <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${pct}%` }} />
+      <div style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -159,7 +159,7 @@ export function PdfViewer({ resource, onClose }) {
               rel="noreferrer"
               title={t('preview.newTab')}
               aria-label={t('preview.newTab')}
-              className="rounded-lg p-2 text-white/80 transition hover:bg-white/10 hover:text-white"
+              className="rounded-md p-2 text-white/80 transition hover:bg-white/10 hover:text-white"
             >
               <ExternalLink className="h-4 w-4" strokeWidth={1.9} />
             </a>
@@ -168,7 +168,7 @@ export function PdfViewer({ resource, onClose }) {
               download
               title={t('preview.download')}
               aria-label={t('preview.download')}
-              className="rounded-lg p-2 text-white/80 transition hover:bg-white/10 hover:text-white"
+              className="rounded-md p-2 text-white/80 transition hover:bg-white/10 hover:text-white"
             >
               <Download className="h-4 w-4" strokeWidth={1.9} />
             </a>
@@ -177,7 +177,7 @@ export function PdfViewer({ resource, onClose }) {
               onClick={onClose}
               title={t('preview.close')}
               aria-label={t('preview.close')}
-              className="rounded-lg p-2 text-white/80 transition hover:bg-white/10 hover:text-white"
+              className="rounded-md p-2 text-white/80 transition hover:bg-white/10 hover:text-white"
             >
               <X className="h-4 w-4" strokeWidth={2} />
             </button>
@@ -250,7 +250,7 @@ export function Select({ id, value, onChange, options, placeholder }) {
       {open && (
         <ul
           role="listbox"
-          className="absolute z-20 mt-1.5 max-h-56 w-full overflow-auto rounded-md border border-hair bg-surface p-1 shadow-lift"
+          className="absolute z-20 mt-1.5 max-h-56 w-full overflow-auto card p-1.5 shadow-lift"
         >
           {options.map((o) => {
             const selected = String(o.value) === String(value);
@@ -264,7 +264,7 @@ export function Select({ id, value, onChange, options, placeholder }) {
                     onChange(o.value);
                     setOpen(false);
                   }}
-                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition ${
+                  className={`flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-sm transition ${
                     selected ? 'bg-accent text-on-accent' : 'hover:bg-accent-soft'
                   }`}
                 >

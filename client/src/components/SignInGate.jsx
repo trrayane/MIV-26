@@ -1,4 +1,3 @@
-import { LogIn } from 'lucide-react';
 import { useLang } from '../lib/i18n.jsx';
 import { useStudent } from '../lib/student.jsx';
 
@@ -8,12 +7,9 @@ export default function SignInGate({ label }) {
   const { openAuth } = useStudent();
 
   return (
-    <div className="flex flex-col items-center gap-3 rounded-md border border-dashed border-hair px-4 py-6 text-center">
-      <span className="grid h-9 w-9 place-items-center rounded-full bg-accent-soft text-accent">
-        <LogIn className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-      </span>
+    <div className="flex flex-col items-start gap-3">
       <p className="text-sm text-muted">{label || t('account.gateHint')}</p>
-      <button type="button" onClick={openAuth} className="btn-primary text-sm">
+      <button type="button" onClick={openAuth} className="btn-primary">
         {t('account.signIn')}
       </button>
     </div>

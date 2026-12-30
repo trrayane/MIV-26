@@ -1,29 +1,19 @@
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
 import { useLang } from '../lib/i18n.jsx';
-import Logo from '../components/Logo.jsx';
+import { Underlined } from '../components/Doodle.jsx';
 
 export default function NotFound() {
   const { t } = useLang();
 
   return (
-    <div className="mx-auto flex min-h-[70vh] max-w-6xl flex-col items-center justify-center px-5 py-16 text-center">
-      <motion.div
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        className="card flex max-w-md flex-col items-center p-8"
-      >
-        <Logo className="h-12" />
-        <p className="mt-5 text-xs text-accent">404</p>
-        <h1 className="mt-2 text-2xl font-semibold">{t('notfound.title')}</h1>
-        <p className="mt-2 text-sm text-muted">{t('notfound.lead')}</p>
-        <Link to="/" className="btn-primary mt-6">
-          <ArrowLeft className="h-4 w-4" strokeWidth={1.8} />
-          {t('notfound.back')}
-        </Link>
-      </motion.div>
+    <div className="mx-auto flex min-h-[60vh] max-w-7xl flex-col items-start justify-center px-4 py-16 sm:px-5">
+      <h1 className="text-4xl font-bold leading-tight sm:text-5xl"><Underlined>{t('notfound.title')}</Underlined></h1>
+      <p className="mt-3 leading-relaxed text-muted">{t('notfound.lead')}</p>
+      <Link to="/" className="btn-primary mt-6">
+        <ArrowLeft className="h-4 w-4" strokeWidth={1.8} />
+        {t('notfound.back')}
+      </Link>
     </div>
   );
 }

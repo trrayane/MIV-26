@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { api } from './lib/api.js';
 import { StudentProvider } from './lib/student.jsx';
-import { TopBar } from './components/Header.jsx';
+import TopBar from './components/Header.jsx';
 import Footer from './components/Footer.jsx';
 import Hub from './pages/Hub.jsx';
 import Admin from './pages/Admin.jsx';
@@ -22,14 +22,14 @@ export default function App() {
     <StudentProvider>
       <div className={`flex flex-col overflow-x-hidden ${onDraw ? 'h-dvh' : 'min-h-screen'}`}>
         <TopBar program={program} />
-        <div className={`flex-1 ${onDraw ? 'min-h-0' : ''}`}>
+        <main className={`flex-1 ${onDraw ? 'min-h-0' : ''}`}>
           <Routes>
             <Route path="/" element={<Hub program={program} />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/draw" element={<Suspense fallback={null}><Draw /></Suspense>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
-        </div>
+        </main>
         {!onDraw && <Footer program={program} />}
       </div>
     </StudentProvider>

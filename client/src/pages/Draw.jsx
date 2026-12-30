@@ -23,7 +23,7 @@ import { createLink, idbGet, idbSet, openLink, parseHash, usedFileIds } from '..
 import { useCollab } from '../lib/collab.js';
 import { useLang } from '../lib/i18n.jsx';
 import { useStudent } from '../lib/student.jsx';
-import { KeyRound, Users } from 'lucide-react';
+import { Command, KeyRound, Search, Users } from 'lucide-react';
 import { getAiKey } from '../lib/aiKey.js';
 import AiKey from '../components/AiKey.jsx';
 import Modal from '../components/Modal.jsx';
@@ -290,7 +290,8 @@ export default function Draw() {
 
   return (
     // isolate: the editor's own z-indexes must stay under the hub's header and dialogs
-    <main className="isolate h-full" aria-label={t('nav.draw')}>
+    <div className="isolate h-full">
+      <h1 className="sr-only">{t('nav.draw')}</h1>
       <Excalidraw
         excalidrawAPI={setExcalidraw}
         initialData={() => (initial.current ??= loadInitial())}
@@ -323,8 +324,20 @@ export default function Draw() {
             isCollaborating={Boolean(collab.room)}
             onSelect={() => setShare({})}
           />
-          <DefaultItems.CommandPalette />
-          <DefaultItems.SearchMenu />
+          <MainMenu.Item
+            icon={<Command />}
+            shortcut="Ctrl+/"
+            onSelect={() => excalidraw.updateScene({ appState: { openDialog: { name: 'commandPalette' } } })}
+          >
+            {t('draw.palette')}
+          </MainMenu.Item>
+          <MainMenu.Item
+            icon={<Search />}
+            shortcut="Ctrl+F"
+            onSelect={() => excalidraw.updateScene({ appState: { openSidebar: { name: 'default', tab: 'search' } } })}
+          >
+            {t('draw.search')}
+          </MainMenu.Item>
           <DefaultItems.Help />
           <DefaultItems.ClearCanvas />
           <MainMenu.Separator />
@@ -398,6 +411,6 @@ export default function Draw() {
           onClose={() => setShare(null)}
         />
       )}
-    </main>
+    </div>
   );
 }

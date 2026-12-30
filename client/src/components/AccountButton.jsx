@@ -20,14 +20,14 @@ export default function AccountButton() {
         <button
           type="button"
           onClick={openAuth}
-          className="grid h-9 w-9 place-items-center rounded-full border border-hair bg-surface text-sm font-semibold text-accent transition hover:border-accent"
+          className="btn-ghost h-10 w-10 p-0 text-accent"
           aria-label={t('account.title')}
           title={student.email}
         >
           {initial}
         </button>
       ) : (
-        <button type="button" onClick={openAuth} className="btn-ghost px-3 py-2 text-sm">
+        <button type="button" onClick={openAuth} aria-label={t('account.signIn')} className="btn-ghost px-3 py-2">
           <User className="h-4 w-4" strokeWidth={1.8} />
           <span className="hidden sm:inline">{t('account.signIn')}</span>
         </button>
@@ -103,14 +103,14 @@ function AccountModal({ onClose, student, syncing, login, register, logout }) {
           type="button"
           onClick={onClose}
           aria-label={t('account.close')}
-          className="absolute right-4 top-4 rounded-lg p-1.5 text-muted transition hover:bg-accent-soft hover:text-accent"
+          className="absolute right-4 top-4 rounded-md p-1.5 text-muted transition hover:bg-accent-soft hover:text-accent"
         >
           <X className="h-4 w-4" strokeWidth={2} />
         </button>
 
         {student ? (
           <div>
-            <h2 className="mt-4 text-xl font-semibold">{t('account.title')}</h2>
+            <h2 className="pr-8 text-xl font-semibold">{t('account.title')}</h2>
             <p className="mt-1 text-sm text-muted">
               {t('account.loggedInAs')} · <span className="font-medium text-ink">{student.email}</span>
             </p>
@@ -131,7 +131,7 @@ function AccountModal({ onClose, student, syncing, login, register, logout }) {
           </div>
         ) : (
           <div>
-            <h2 className="mt-4 text-xl font-semibold">
+            <h2 className="pr-8 text-xl font-semibold">
               {mode === 'register' ? t('account.register') : t('account.login')}
             </h2>
             <p className="mt-1.5 text-sm text-muted">{t('account.subtitle')}</p>
@@ -154,6 +154,7 @@ function AccountModal({ onClose, student, syncing, login, register, logout }) {
                 <input
                   id="acc-email"
                   type="email"
+                  autoFocus
                   required
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
@@ -185,7 +186,7 @@ function AccountModal({ onClose, student, syncing, login, register, logout }) {
             <button
               type="button"
               onClick={() => { setMode(mode === 'register' ? 'login' : 'register'); setError(null); }}
-              className="mt-4 w-full text-center text-xs text-muted transition hover:text-accent"
+              className="link mt-4 text-sm"
             >
               {mode === 'register' ? t('account.toLogin') : t('account.toRegister')}
             </button>

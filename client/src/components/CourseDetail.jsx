@@ -10,6 +10,7 @@ import { groupResources } from '../lib/resourceGroups.js';
 import { useStudent } from '../lib/student.jsx';
 import { useAiKey } from '../lib/aiKey.js';
 import AiKey from './AiKey.jsx';
+import Doodle from './Doodle.jsx';
 import SignInGate from './SignInGate.jsx';
 
 /** True if the resource was added within the last 7 days. */
@@ -61,7 +62,7 @@ export default function CourseDetail({ course, focusResources = false, onClose }
         >
           <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden="true" />
 
-          <motion.aside
+          <motion.div
             role="dialog"
             aria-modal="true"
             aria-label={pick(course, 'title')}
@@ -69,13 +70,13 @@ export default function CourseDetail({ course, focusResources = false, onClose }
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', stiffness: 260, damping: 30 }}
-            className="scroll-slim relative flex h-full w-full max-w-xl flex-col overflow-y-auto bg-canvas shadow-lift"
+            className="scroll-slim relative flex h-full w-full max-w-xl flex-col overflow-y-auto border-ink bg-canvas shadow-lift sm:border-l-2"
           >
-            <header className="sticky top-0 z-10 border-b border-hair bg-canvas px-5 py-4 sm:px-6 sm:py-5">
+            <header className="sticky top-0 z-10 border-b-2 border-ink bg-canvas px-4 py-4 sm:px-6 sm:py-5">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="text-sm text-muted">
-                    {course.code} · {course.unit?.code} · {t('sem.s')} {course.semester}
+                    {course.code} · {course.unit && `${t(`unit.${course.unit.type}`)} ${course.unit.code} · `}{t('sem.s')} {course.semester}
                   </p>
                   <h2 className="mt-1 text-2xl font-bold leading-tight">
                     {pick(course, 'title')}
@@ -89,6 +90,7 @@ export default function CourseDetail({ course, focusResources = false, onClose }
 
             <div className="space-y-6 px-4 py-5 sm:px-6 sm:py-6">
               <section>
+                <Doodle code={course.code} className="mb-4" />
                 <p className="leading-relaxed">{pick(course, 'summary')}</p>
                 <dl className="mt-5 divide-y divide-hair border-y border-hair text-sm">
                   {[
@@ -164,7 +166,7 @@ export default function CourseDetail({ course, focusResources = false, onClose }
 
                   {chapterIds.length > 0 && (
                     <div className="mb-4">
-                      <ProgressBar value={doneCount / chapterIds.length} />
+                      <ProgressBar value={doneCount / chapterIds.length} label={t('card.progress')} />
                     </div>
                   )}
 
@@ -181,7 +183,7 @@ export default function CourseDetail({ course, focusResources = false, onClose }
                 </section>
               </div>
             </div>
-          </motion.aside>
+          </motion.div>
 
           <PdfViewer resource={preview} onClose={() => setPreview(null)} />
         </motion.div>
@@ -276,9 +278,10 @@ function AssistantPanel({ course }) {
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
                   placeholder={t('assistant.placeholder')}
-                  className="field flex-1 text-sm"
+                  aria-label={t('assistant.placeholder')}
+                  className="field flex-1"
                 />
-                <button type="submit" disabled={busy || !question.trim()} className="btn-primary px-3">
+                <button type="submit" aria-label={t('assistant.send')} disabled={busy || !question.trim()} className="btn-primary px-3">
                   <Send className="h-4 w-4" strokeWidth={2} />
                 </button>
               </form>
@@ -318,8 +321,8 @@ function ChapterRow({ course, chapter, links, onPreview }) {
           aria-pressed={done}
           aria-label={done ? t('detail.markUndone') : t('detail.markDone')}
           title={done ? t('detail.markUndone') : t('detail.markDone')}
-          className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-lg border transition ${
-            done ? 'border-accent bg-accent text-on-accent' : 'border-hair text-transparent hover:border-accent hover:text-accent/50'
+          className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-[5px_7px_6px_8px] border-2 transition ${
+            done ? 'border-ink bg-accent text-on-accent' : 'border-ink bg-surface text-transparent hover:border-accent hover:text-accent/50'
           }`}
         >
           <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
@@ -344,7 +347,8 @@ function ChapterNotes({ course, chapter }) {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex items-center gap-1.5 text-xs text-muted transition hover:text-accent"
+        aria-expanded={open}
+        className="inline-flex items-center gap-1.5 py-1 text-xs text-muted transition hover:text-accent"
       >
         <PenLine className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
         {t('detail.notes')}
@@ -355,8 +359,9 @@ function ChapterNotes({ course, chapter }) {
           value={value}
           onChange={onChange}
           placeholder={t('detail.notesPlaceholder')}
+          aria-label={t('detail.notes')}
           rows={3}
-          className="field mt-1.5 text-xs leading-relaxed"
+          className="field mt-1.5 leading-relaxed"
         />
       )}
     </div>

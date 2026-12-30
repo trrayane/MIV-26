@@ -22,6 +22,8 @@ export const DICT = {
     'ai.missing': "Ajoute la clé API de ton IA pour utiliser cette fonction.",
     'draw.hint': 'Tout est enregistré automatiquement dans ce navigateur.',
     'draw.language': 'Langue du tableau',
+    'draw.palette': 'Palette de commandes',
+    'draw.search': 'Chercher dans le dessin',
     'draw.replace': 'Ouvrir ce dessin remplacera celui enregistré sur cet appareil. Continuer ?',
     'draw.loadError': "Impossible d'ouvrir ce dessin. Le lien est peut-être incomplet ou expiré.",
     'draw.saveError': "Enregistrement local impossible : exporte ton dessin dans un fichier pour ne pas le perdre.",
@@ -61,9 +63,8 @@ export const DICT = {
     'notfound.back': "Retour à l'accueil",
 
     'hero.title': 'Master Informatique Visuelle',
-    'hero.lead':
-      "Image, vision, données et jeux vidéo. Tous les modules du master, chapitre par chapitre, avec les supports rassemblés au même endroit.",
     'hero.university': 'Université des Sciences et de la Technologie Houari Boumediene',
+    'hub.documents': 'Documents du master',
     'hero.fiche': 'Fiche technique',
     'hero.cahier': 'Cahier des charges',
 
@@ -92,7 +93,7 @@ export const DICT = {
     'card.bookmark': 'Épingler ce module',
     'card.unbookmark': 'Désépingler ce module',
 
-    'dash.title': 'Progression du cursus',
+    'dash.title': "Où j'en suis",
     'dash.continue': 'Reprendre',
     'dash.empty': 'Ouvre un module pour commencer à suivre ta progression.',
 
@@ -122,9 +123,11 @@ export const DICT = {
     'detail.notesPlaceholder': 'Tes notes personnelles sur ce chapitre…',
 
     'assistant.title': 'Assistant IA du module',
+    'assistant.short': 'Assistant IA',
     'assistant.hint': 'Pose une question, il répond à partir des documents du module.',
     'assistant.placeholder': 'Pose ta question…',
     'assistant.thinking': 'Réflexion…',
+    'assistant.send': 'Envoyer',
     'assistant.modules': 'modules',
 
     'search.placeholder': 'Module, code ou chapitre',
@@ -270,6 +273,8 @@ export const DICT = {
     'ai.missing': 'Add your AI API key to use this feature.',
     'draw.hint': 'Everything is saved automatically in this browser.',
     'draw.language': 'Whiteboard language',
+    'draw.palette': 'Command palette',
+    'draw.search': 'Find on canvas',
     'draw.replace': 'Opening this drawing will replace the one saved on this device. Continue?',
     'draw.loadError': 'Could not open this drawing. The link may be incomplete or expired.',
     'draw.saveError': 'Could not save locally: export your drawing to a file so you do not lose it.',
@@ -309,9 +314,8 @@ export const DICT = {
     'notfound.back': 'Back to Hub',
 
     'hero.title': 'Master in Visual Computing',
-    'hero.lead':
-      'Images, vision, data and video games. Every module of the master, chapter by chapter, with the course material gathered in one place.',
     'hero.university': 'Houari Boumediene University of Science and Technology',
+    'hub.documents': 'Programme documents',
     'hero.fiche': 'Programme sheet',
     'hero.cahier': 'Full syllabus',
 
@@ -340,7 +344,7 @@ export const DICT = {
     'card.bookmark': 'Pin this module',
     'card.unbookmark': 'Unpin this module',
 
-    'dash.title': 'Programme progress',
+    'dash.title': 'My progress',
     'dash.continue': 'Continue',
     'dash.empty': 'Open a module to start tracking your progress.',
 
@@ -370,9 +374,11 @@ export const DICT = {
     'detail.notesPlaceholder': 'Your personal notes on this chapter…',
 
     'assistant.title': 'Module AI assistant',
+    'assistant.short': 'AI assistant',
     'assistant.hint': 'Ask a question, it answers from the module material.',
     'assistant.placeholder': 'Ask your question…',
     'assistant.thinking': 'Thinking…',
+    'assistant.send': 'Send',
     'assistant.modules': 'modules',
 
     'search.placeholder': 'Module, code or chapter',

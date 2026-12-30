@@ -5,30 +5,41 @@
 @layer base {
   :root {
     color-scheme: light;
-    --color-canvas: 246 248 247;
+    --color-canvas: 255 255 255;
     --color-surface: 255 255 255;
-    --color-ink: 20 26 23;
-    --color-muted: 88 99 94;
-    --color-hair: 218 225 221;
+    --color-ink: 27 27 31;
+    --color-muted: 91 91 102;
+    --color-hair: 211 217 226;
+    --color-grid: 233 239 247;
+    --color-note: 255 232 154;
     --color-accent: 10 110 79;
-    --color-accent-soft: 229 241 236;
+    --color-accent-soft: 220 239 230;
     --color-accent-deep: 7 82 59;
     --color-on-accent: 255 255 255;
     --color-danger: 176 42 30;
+    /* hand-drawn outlines, stretched around boxes by .card, .btn and .field */
+    --rough-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='none' stroke='%231b1b1f'%3E%3Cpath d='M12.6 3.2Q128.2 3.0 226.0 5.2Q235.0 5.0 236.2 13.6Q236.8 124.9 236.2 226.7Q235.0 235.0 227.7 236.2Q103.1 237.4 13.8 236.5Q5.0 235.0 5.0 226.8Q2.3 134.1 3.0 11.9Q5.0 5.0 12.6 3.2Z' stroke-width='2'/%3E%3Cpath d='M14.0 3.1Q134.7 3.2 227.7 4.7Q235.0 5.0 234.9 13.5Q233.6 127.6 234.9 228.2Q235.0 235.0 227.6 237.4Q115.9 237.0 11.7 235.5Q5.0 235.0 4.4 227.3Q3.7 116.5 3.0 14.2Q5.0 5.0 14.0 3.1Z' stroke-width='1'/%3E%3C/svg%3E");
+    --rough-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='none' stroke='%231b1b1f'%3E%3Cpath d='M13.4 2.6Q108.7 3.2 226.3 3.2Q235.0 5.0 236.7 13.5Q238.1 99.9 237.2 225.8Q235.0 235.0 226.8 234.6Q131.7 236.0 12.2 236.0Q5.0 235.0 2.6 226.1Q2.9 105.8 4.4 13.1Q5.0 5.0 13.4 2.6Z' stroke-width='2'/%3E%3Cpath d='M14.4 3.5Q128.3 1.5 225.8 2.8Q235.0 5.0 237.0 13.3Q236.0 112.1 236.9 227.7Q235.0 235.0 227.1 237.4Q103.1 235.8 12.6 236.2Q5.0 235.0 5.0 227.4Q3.6 111.4 5.1 13.2Q5.0 5.0 14.4 3.5Z' stroke-width='1'/%3E%3C/svg%3E");
+    --rough-3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='none' stroke='%231b1b1f'%3E%3Cpath d='M11.6 4.6Q132.8 5.4 225.9 3.9Q235.0 5.0 236.5 13.9Q235.7 104.3 235.9 227.0Q235.0 235.0 225.6 235.8Q119.6 236.4 12.6 237.1Q5.0 235.0 4.1 227.8Q5.0 123.8 3.8 12.0Q5.0 5.0 11.6 4.6Z' stroke-width='2'/%3E%3Cpath d='M13.0 4.2Q124.7 4.5 226.6 2.6Q235.0 5.0 234.7 14.3Q237.3 113.6 237.0 226.4Q235.0 235.0 228.2 236.1Q121.1 237.3 11.8 237.1Q5.0 235.0 4.3 228.3Q3.2 134.0 4.5 11.8Q5.0 5.0 13.0 4.2Z' stroke-width='1'/%3E%3C/svg%3E");
   }
 
   .dark {
     color-scheme: dark;
-    --color-canvas: 15 19 17;
-    --color-surface: 23 28 26;
-    --color-ink: 231 237 234;
-    --color-muted: 152 164 158;
-    --color-hair: 46 54 50;
+    --color-canvas: 21 22 26;
+    --color-surface: 29 31 36;
+    --color-ink: 236 236 241;
+    --color-muted: 166 168 180;
+    --color-hair: 58 61 70;
+    --color-grid: 32 34 41;
+    --color-note: 64 53 16;
     --color-accent: 76 190 146;
-    --color-accent-soft: 27 47 39;
+    --color-accent-soft: 28 54 44;
     --color-accent-deep: 122 212 176;
     --color-on-accent: 9 28 20;
-    --color-danger: 240 130 118;
+    --color-danger: 250 150 138;
+    --rough-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='none' stroke='%23ececf1'%3E%3Cpath d='M12.6 3.2Q128.2 3.0 226.0 5.2Q235.0 5.0 236.2 13.6Q236.8 124.9 236.2 226.7Q235.0 235.0 227.7 236.2Q103.1 237.4 13.8 236.5Q5.0 235.0 5.0 226.8Q2.3 134.1 3.0 11.9Q5.0 5.0 12.6 3.2Z' stroke-width='2'/%3E%3Cpath d='M14.0 3.1Q134.7 3.2 227.7 4.7Q235.0 5.0 234.9 13.5Q233.6 127.6 234.9 228.2Q235.0 235.0 227.6 237.4Q115.9 237.0 11.7 235.5Q5.0 235.0 4.4 227.3Q3.7 116.5 3.0 14.2Q5.0 5.0 14.0 3.1Z' stroke-width='1'/%3E%3C/svg%3E");
+    --rough-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='none' stroke='%23ececf1'%3E%3Cpath d='M13.4 2.6Q108.7 3.2 226.3 3.2Q235.0 5.0 236.7 13.5Q238.1 99.9 237.2 225.8Q235.0 235.0 226.8 234.6Q131.7 236.0 12.2 236.0Q5.0 235.0 2.6 226.1Q2.9 105.8 4.4 13.1Q5.0 5.0 13.4 2.6Z' stroke-width='2'/%3E%3Cpath d='M14.4 3.5Q128.3 1.5 225.8 2.8Q235.0 5.0 237.0 13.3Q236.0 112.1 236.9 227.7Q235.0 235.0 227.1 237.4Q103.1 235.8 12.6 236.2Q5.0 235.0 5.0 227.4Q3.6 111.4 5.1 13.2Q5.0 5.0 14.4 3.5Z' stroke-width='1'/%3E%3C/svg%3E");
+    --rough-3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='none' stroke='%23ececf1'%3E%3Cpath d='M11.6 4.6Q132.8 5.4 225.9 3.9Q235.0 5.0 236.5 13.9Q235.7 104.3 235.9 227.0Q235.0 235.0 225.6 235.8Q119.6 236.4 12.6 237.1Q5.0 235.0 4.1 227.8Q5.0 123.8 3.8 12.0Q5.0 5.0 11.6 4.6Z' stroke-width='2'/%3E%3Cpath d='M13.0 4.2Q124.7 4.5 226.6 2.6Q235.0 5.0 234.7 14.3Q237.3 113.6 237.0 226.4Q235.0 235.0 228.2 236.1Q121.1 237.3 11.8 237.1Q5.0 235.0 4.3 228.3Q3.2 134.0 4.5 11.8Q5.0 5.0 13.0 4.2Z' stroke-width='1'/%3E%3C/svg%3E");
   }
 
   html {
@@ -38,6 +49,11 @@
 
   body {
     @apply bg-canvas text-ink font-sans antialiased;
+    /* squared paper */
+    background-image:
+      linear-gradient(rgb(var(--color-grid)) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--color-grid)) 1px, transparent 1px);
+    background-size: 24px 24px;
   }
 
   h1,
@@ -56,8 +72,25 @@
 }
 
 @layer components {
+  .card,
+  .btn-primary,
+  .btn-ghost,
+  .field,
+  .bar {
+    border: 2px solid transparent;
+    border-image: var(--rough-1) 15 / 15px / 3px stretch;
+  }
+  .card:nth-child(3n + 2),
+  .btn-ghost {
+    border-image-source: var(--rough-2);
+  }
+  .card:nth-child(3n),
+  .field {
+    border-image-source: var(--rough-3);
+  }
+
   .card {
-    @apply rounded-lg bg-surface border border-hair;
+    @apply rounded-lg bg-surface;
   }
 
   .chip {
@@ -65,7 +98,7 @@
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-colors
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors
            disabled:opacity-50 disabled:pointer-events-none;
   }
 
@@ -74,17 +107,27 @@
   }
 
   .btn-ghost {
-    @apply btn border border-hair bg-surface text-ink hover:border-muted;
+    @apply btn bg-surface text-ink hover:bg-accent-soft;
+  }
+
+  /* progress, filled in with pen strokes */
+  .bar {
+    @apply h-6 w-full overflow-hidden rounded-lg bg-surface p-1;
+  }
+  .bar > div {
+    @apply h-full transition-[width] duration-300;
+    background: repeating-linear-gradient(115deg, rgb(var(--color-accent)) 0 4px, transparent 4px 8px);
   }
 
   .link {
     @apply font-medium text-accent underline decoration-accent/40 underline-offset-4 transition-colors hover:decoration-accent;
   }
 
+  /* 16px on phones: iOS zooms the page when a smaller field gets the focus */
   .field {
-    @apply w-full rounded-md border border-hair bg-surface px-3.5 py-2.5 text-sm
-           placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2
-           focus:ring-[rgb(var(--color-accent)/0.25)];
+    @apply w-full rounded-lg bg-surface px-3.5 py-2.5 text-base sm:text-sm
+           placeholder:text-muted focus:outline-none focus:ring-2
+           focus:ring-accent focus:ring-offset-2 focus:ring-offset-canvas;
   }
 
   .label {
@@ -100,6 +143,22 @@
 .excalidraw.excalidraw-container:focus-visible {
   border-radius: 0;
   box-shadow: none;
+}
+
+/* Whiteboard: the hub's green instead of Excalidraw's violet */
+.excalidraw.excalidraw {
+  --color-primary: rgb(var(--color-accent));
+  --color-primary-darker: rgb(var(--color-accent-deep));
+  --color-primary-darkest: rgb(var(--color-accent-deep));
+  --color-primary-hover: rgb(var(--color-accent-deep));
+  --color-primary-light: rgb(var(--color-accent-soft));
+  --color-primary-light-darker: rgb(var(--color-accent-soft));
+  --color-brand-hover: rgb(var(--color-accent-deep));
+  --color-brand-active: rgb(var(--color-accent-deep));
+  --color-surface-primary-container: rgb(var(--color-accent-soft));
+  --color-on-primary-container: rgb(var(--color-accent));
+  --color-surface-high: rgb(var(--color-accent-soft));
+  --color-surface-low: rgb(var(--color-canvas));
 }
 
 /* Whiteboard: no library button (Excalidraw has no option for it) */

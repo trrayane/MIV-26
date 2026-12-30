@@ -31,24 +31,22 @@ export default function Dashboard({ curriculum, onContinue }) {
   if (!totalChapters) return null;
 
   return (
-    <section className="mt-8 max-w-xl">
-      <div className="flex items-baseline justify-between gap-4 text-sm">
-        <h2 className="font-semibold">{t('dash.title')}</h2>
-        <p className="tabular-nums text-muted">
-          {doneChapters}/{totalChapters} {t('card.chapters')}
-        </p>
-      </div>
-      <div className="mt-2">
+    <section className="card p-5">
+      <h2 className="text-xl font-semibold">{t('dash.title')}</h2>
+      <p className="mt-1 text-sm tabular-nums text-muted">
+        {doneChapters}/{totalChapters} {t('card.chapters')}
+      </p>
+      <div className="mt-3">
         <ProgressBar value={pct} label={t('dash.title')} />
       </div>
       {lastCourse ? (
-        <button type="button" onClick={() => onContinue(lastCourse)} className="btn-primary mt-4 max-w-full">
+        <button type="button" onClick={() => onContinue(lastCourse)} className="btn-primary mt-4 w-full">
           <span className="truncate">
             {t('dash.continue')} {pick(lastCourse, 'title')}
           </span>
         </button>
       ) : (
-        <p className="mt-3 text-sm text-muted">{t('dash.empty')}</p>
+        doneChapters === 0 && <p className="mt-3 text-sm text-muted">{t('dash.empty')}</p>
       )}
     </section>
   );

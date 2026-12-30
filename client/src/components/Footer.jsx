@@ -23,8 +23,8 @@ export default function Footer({ program }) {
   ].filter(([, href]) => Boolean(href));
 
   return (
-    <footer className="mt-20 border-t border-hair bg-surface">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-5 md:grid-cols-[1.2fr_1fr]">
+    <footer className="mt-16 border-t-2 border-ink bg-canvas">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-10 sm:px-5 md:grid-cols-[1.2fr_1fr]">
         <div>
           <Logo className="h-10" />
           <p className="mt-4 max-w-md text-sm leading-relaxed text-muted">{t('hero.university')}</p>
@@ -46,7 +46,7 @@ export default function Footer({ program }) {
       </div>
 
       <div className="border-t border-hair">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 px-4 py-3 text-sm text-muted sm:px-5">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 px-4 py-3 text-sm text-muted sm:px-5">
           <span>© {new Date().getFullYear()} Rayane Terki</span>
           <div className="-mx-2.5 flex items-center gap-1">
             <Link to="/admin" className="p-2.5 transition-colors hover:text-ink">
