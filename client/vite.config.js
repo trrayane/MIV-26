@@ -53,6 +53,7 @@ const offline = {
       }
       const files = Object.keys(bundle)
         .filter((f) => !f.startsWith('fonts/Xiaolai/')) // 13 MB of Chinese glyphs: cached only when used
+        .filter((f) => !/^pdfjs\/|\/(PdfPages|pdf\.)/.test(f)) // documents need the network anyway
         .concat('index.html', 'favicon.svg', 'manifest.webmanifest');
       const list = [...new Set(files)].sort().map((f) => `/${f}`);
       const template = fs.readFileSync(path.join(root, 'src/sw.js'), 'utf8');
@@ -68,8 +69,22 @@ const offline = {
   },
 };
 
+/** Decoders and fonts the phone PDF reader fetches for scanned pages and PDFs without embedded fonts. */
+const pdfAssets = {
+  name: 'pdf-assets',
+  apply: 'build',
+  generateBundle() {
+    for (const dir of ['wasm', 'standard_fonts']) {
+      const from = path.join(root, 'node_modules/pdfjs-dist', dir);
+      for (const file of fs.readdirSync(from)) {
+        this.emitFile({ type: 'asset', fileName: `pdfjs/${dir}/${file}`, source: fs.readFileSync(path.join(from, file)) });
+      }
+    }
+  },
+};
+
 export default defineConfig({
-  plugins: [react(), commandPalette, offline],
+  plugins: [react(), commandPalette, pdfAssets, offline],
   optimizeDeps: { esbuildOptions: { plugins: [commandPaletteDev] } },
   server: {
     port: 5173,

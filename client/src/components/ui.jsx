@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   Check,
@@ -19,7 +19,10 @@ import {
   X,
 } from 'lucide-react';
 import { fileUrl } from '../lib/api.js';
+import { openMode } from '../lib/documents.js';
 import { useLang } from '../lib/i18n.jsx';
+
+const PdfPages = lazy(() => import('./PdfPages.jsx'));
 
 export const KIND_ICON = {
   drive: FolderOpen,
@@ -122,14 +125,11 @@ export function Skeleton({ className = '' }) {
   return <div className={`animate-pulse rounded-md bg-hair/60 ${className}`} />;
 }
 
-/** Only our own hosted PDFs can be embedded — external (Drive) links block iframing. */
-export function isPreviewablePdf(url) {
-  if (!url) return false;
-  return url.startsWith('/files/') && /\.pdf(\?|$)/i.test(url);
-}
+/** Only computers scroll a PDF embedded in a page: iPhones stop at page one, Android shows nothing. */
+const embedsPdf = () => navigator.pdfViewerEnabled !== false && window.matchMedia('(pointer: fine)').matches;
 
-/** Full-screen in-app PDF reader so students can read without downloading. */
-export function PdfViewer({ resource, onClose }) {
+/** Full-screen reader: documents open over the page, never in another tab. */
+export function DocumentViewer({ resource, onClose }) {
   const { t } = useLang();
 
   useEffect(() => {
@@ -138,12 +138,16 @@ export function PdfViewer({ resource, onClose }) {
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const src = resource ? fileUrl(resource.url) : null;
+  const view = resource && openMode(resource.url);
+  const src = view && fileUrl(view.src);
 
   return (
     <AnimatePresence>
       {resource && (
         <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label={resource.label}
           className="fixed inset-0 z-[70] flex flex-col bg-black/70"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -154,7 +158,7 @@ export function PdfViewer({ resource, onClose }) {
             <FileText className="h-4 w-4 shrink-0 text-white/70" strokeWidth={1.8} aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate text-sm font-medium">{resource.label}</span>
             <a
-              href={src}
+              href={fileUrl(resource.url)}
               target="_blank"
               rel="noreferrer"
               title={t('preview.newTab')}
@@ -163,17 +167,20 @@ export function PdfViewer({ resource, onClose }) {
             >
               <ExternalLink className="h-4 w-4" strokeWidth={1.9} />
             </a>
-            <a
-              href={src}
-              download
-              title={t('preview.download')}
-              aria-label={t('preview.download')}
-              className="rounded-md p-2 text-white/80 transition hover:bg-white/10 hover:text-white"
-            >
-              <Download className="h-4 w-4" strokeWidth={1.9} />
-            </a>
+            {view.download && (
+              <a
+                href={fileUrl(view.download)}
+                download
+                title={t('preview.download')}
+                aria-label={t('preview.download')}
+                className="rounded-md p-2 text-white/80 transition hover:bg-white/10 hover:text-white"
+              >
+                <Download className="h-4 w-4" strokeWidth={1.9} />
+              </a>
+            )}
             <button
               type="button"
+              autoFocus
               onClick={onClose}
               title={t('preview.close')}
               aria-label={t('preview.close')}
@@ -182,7 +189,13 @@ export function PdfViewer({ resource, onClose }) {
               <X className="h-4 w-4" strokeWidth={2} />
             </button>
           </div>
-          <iframe src={src} title={resource.label} className="min-h-0 flex-1 bg-white" />
+          {view.type === 'pdf' && !embedsPdf() ? (
+            <Suspense fallback={<p role="status" className="m-auto p-6 text-white">{t('preview.loading')}</p>}>
+              <PdfPages src={src} />
+            </Suspense>
+          ) : (
+            <iframe src={src} title={resource.label} className="min-h-0 flex-1 bg-white" />
+          )}
         </motion.div>
       )}
     </AnimatePresence>

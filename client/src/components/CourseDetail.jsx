@@ -3,9 +3,10 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, ArrowUpRight, Check, Download, Eye, PenLine, Send, X } from 'lucide-react';
 import { useLang } from '../lib/i18n.jsx';
 import { api, fileUrl } from '../lib/api.js';
+import { openMode } from '../lib/documents.js';
 import { getNote, setNote } from '../lib/notes.js';
 import { courseDoneCount, isChapterDone, toggleChapter, useProgressVersion } from '../lib/progress.js';
-import { KindIcon, PdfViewer, ProgressBar, isPreviewablePdf, weeklyHours } from './ui.jsx';
+import { KindIcon, DocumentViewer, ProgressBar, weeklyHours } from './ui.jsx';
 import { groupResources } from '../lib/resourceGroups.js';
 import { useStudent } from '../lib/student.jsx';
 import { useAiKey } from '../lib/aiKey.js';
@@ -27,14 +28,14 @@ export default function CourseDetail({ course, focusResources = false, onClose }
   const [preview, setPreview] = useState(null);
 
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    const onKey = (e) => e.key === 'Escape' && !preview && onClose();
     document.addEventListener('keydown', onKey);
     document.body.style.overflow = course ? 'hidden' : '';
     return () => {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
     };
-  }, [course, onClose]);
+  }, [course, onClose, preview]);
 
   useEffect(() => {
     if (!course || !focusResources) return;
@@ -185,7 +186,7 @@ export default function CourseDetail({ course, focusResources = false, onClose }
             </div>
           </motion.div>
 
-          <PdfViewer resource={preview} onClose={() => setPreview(null)} />
+          <DocumentViewer resource={preview} onClose={() => setPreview(null)} />
         </motion.div>
       )}
     </AnimatePresence>
@@ -370,7 +371,9 @@ function ChapterNotes({ course, chapter }) {
 
 function ResourceRow({ resource, dense = false, onPreview }) {
   const { t } = useLang();
-  const previewable = isPreviewablePdf(resource.url) && typeof onPreview === 'function';
+  const mode = openMode(resource.url);
+  const download = mode?.type === 'download';
+  const previewable = mode && !download;
   const recent = isRecent(resource.created_at);
 
   const inner = (
@@ -393,6 +396,8 @@ function ResourceRow({ resource, dense = false, onPreview }) {
       </span>
       {previewable ? (
         <Eye className="h-4 w-4 shrink-0 text-muted transition group-hover:text-accent" strokeWidth={2} aria-hidden="true" />
+      ) : download ? (
+        <Download className="h-4 w-4 shrink-0 text-muted transition group-hover:text-accent" strokeWidth={2} aria-hidden="true" />
       ) : (
         <ArrowUpRight
           className="h-4 w-4 shrink-0 text-muted transition group-hover:text-accent"
@@ -414,7 +419,11 @@ function ResourceRow({ resource, dense = false, onPreview }) {
           {inner}
         </button>
       ) : (
-        <a href={fileUrl(resource.url)} target="_blank" rel="noreferrer" className={cls}>
+        <a
+          href={download ? mode.src : fileUrl(resource.url)}
+          {...(!download && { target: '_blank', rel: 'noreferrer' })}
+          className={cls}
+        >
           {inner}
         </a>
       )}

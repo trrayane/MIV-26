@@ -205,6 +205,9 @@ export const DICT = {
     'preview.newTab': 'Ouvrir dans un onglet',
     'preview.download': 'Télécharger',
     'preview.close': "Fermer l'aperçu",
+    'preview.loading': 'Ouverture du document…',
+    'preview.error': "Le document n'a pas pu s'ouvrir. Tu peux le télécharger avec le bouton en haut.",
+    'preview.page': 'Page',
     'resource.new': 'Nouveau',
 
     'recent.title': 'Derniers ajouts',
@@ -456,6 +459,9 @@ export const DICT = {
     'preview.newTab': 'Open in a new tab',
     'preview.download': 'Download',
     'preview.close': 'Close preview',
+    'preview.loading': 'Opening the document…',
+    'preview.error': 'The document could not be opened. You can download it with the button at the top.',
+    'preview.page': 'Page',
     'resource.new': 'New',
 
     'recent.title': 'Latest additions',

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowUpRight, RotateCw } from 'lucide-react';
 import { api } from '../lib/api.js';
+import { openMode } from '../lib/documents.js';
 import { useLang } from '../lib/i18n.jsx';
 import { Underlined } from '../components/Doodle.jsx';
 import Dashboard from '../components/Dashboard.jsx';
@@ -9,7 +10,7 @@ import CourseCard from '../components/CourseCard.jsx';
 import CourseDetail from '../components/CourseDetail.jsx';
 import AssistantWidget from '../components/AssistantWidget.jsx';
 import ExamDates from '../components/ExamDates.jsx';
-import { Skeleton } from '../components/ui.jsx';
+import { DocumentViewer, Skeleton } from '../components/ui.jsx';
 import { isBookmarked, useBookmarksVersion } from '../lib/bookmarks.js';
 import { setLastViewed } from '../lib/recent.js';
 
@@ -187,6 +188,7 @@ export default function Hub({ program }) {
 /** Programme documents and class Drives. Fills what is left of the last row of cards. */
 function Documents({ program, curriculum, after }) {
   const { t } = useLang();
+  const [preview, setPreview] = useState(null);
   const links = [
     ...curriculum.flatMap((sem) => sem.driveLinks ?? []).map((l) => [l.label, l.url]),
     [t('hero.fiche'), program?.links?.ficheTechnique],
@@ -204,14 +206,21 @@ function Documents({ program, curriculum, after }) {
         <ul className="mt-3 space-y-2">
           {links.map(([label, href]) => (
             <li key={href}>
-              <a href={href} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1">
-                {label}
-                <ArrowUpRight className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-              </a>
+              {openMode(href) ? (
+                <button type="button" onClick={() => setPreview({ label, url: href })} className="link text-left">
+                  {label}
+                </button>
+              ) : (
+                <a href={href} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1">
+                  {label}
+                  <ArrowUpRight className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                </a>
+              )}
             </li>
           ))}
         </ul>
       </div>
+      <DocumentViewer resource={preview} onClose={() => setPreview(null)} />
       <svg
         viewBox="0 0 274 96"
         className="h-20 max-w-full fill-surface stroke-ink"
