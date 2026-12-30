@@ -22,6 +22,7 @@ import { fileUrl } from '../lib/api.js';
 import { openMode } from '../lib/documents.js';
 import { useBackClose } from '../lib/useBackClose.js';
 import { useLang } from '../lib/i18n.jsx';
+import { getPage, savePage } from '../lib/reading.js';
 
 const PdfPages = lazy(() => import('./PdfPages.jsx'));
 
@@ -126,7 +127,7 @@ export function Skeleton({ className = '' }) {
   return <div className={`animate-pulse rounded-md bg-hair/60 ${className}`} />;
 }
 
-/** Only computers scroll a PDF embedded in a page: iPhones stop at page one, Android shows nothing. */
+/** Only computers can show a PDF embedded in a page: iPhones stop at page one, Android shows nothing. */
 const embedsPdf = () => navigator.pdfViewerEnabled !== false && window.matchMedia('(pointer: fine)').matches;
 
 /** Full-screen reader: documents open over the page, never in another tab. */
@@ -142,6 +143,7 @@ export function DocumentViewer({ resource, onClose }) {
 
   const view = resource && openMode(resource.url);
   const src = view && fileUrl(view.src);
+  const frame = resource && <iframe src={src} title={resource.label} className="min-h-0 flex-1 bg-white" />;
 
   return (
     <AnimatePresence>
@@ -191,12 +193,17 @@ export function DocumentViewer({ resource, onClose }) {
               <X className="h-4 w-4" strokeWidth={2} />
             </button>
           </div>
-          {view.type === 'pdf' && !embedsPdf() ? (
+          {view.type === 'pdf' ? (
             <Suspense fallback={<p role="status" className="m-auto p-6 text-white">{t('preview.loading')}</p>}>
-              <PdfPages src={src} />
+              <PdfPages
+                src={src}
+                page={resource.page ?? getPage(resource.id)}
+                onPage={resource.id ? (page) => savePage(resource.id, page) : undefined}
+                fallback={embedsPdf() ? frame : undefined}
+              />
             </Suspense>
           ) : (
-            <iframe src={src} title={resource.label} className="min-h-0 flex-1 bg-white" />
+            frame
           )}
         </motion.div>
       )}

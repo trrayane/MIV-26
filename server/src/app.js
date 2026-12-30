@@ -3,14 +3,16 @@ import cors from 'cors';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import multer from 'multer';
-import { put } from '@vercel/blob';
+import { del, put } from '@vercel/blob';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { sql, getMeta, setMeta } from './db.js';
 import { PROGRAM } from './curriculum.js';
-import { askAssistant, textToMermaid, wireframeToHtml } from './assistant.js';
+import { askAssistant, makeQuiz, textToMermaid, wireframeToHtml } from './assistant.js';
+import { indexNext, searchPages, tryIndex } from './search.js';
+import { readEvents, toCalendar } from './calendar.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const JWT_SECRET = process.env.JWT_SECRET || 'change-me-in-production';
@@ -19,6 +21,8 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'miv-admin';
 const one = (rows) => (rows && rows.length ? rows[0] : null);
 
 export const app = express();
+// Vercel sets X-Forwarded-For itself: without this, every visitor shares one address and one rate limit.
+if (process.env.VERCEL) app.set('trust proxy', true);
 app.use(cors({ origin: process.env.CORS_ORIGIN || '*' }));
 // Drawings and images; must stay under Vercel's 4.5 MB request cap.
 app.use(['/api/boards', '/api/assistant/wireframe'], express.json({ limit: '4mb' }));
@@ -31,7 +35,9 @@ function requireAdmin(req, res, next) {
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) return res.status(401).json({ error: 'missing_token', message: 'Sign in to continue.' });
   try {
-    req.admin = jwt.verify(token, JWT_SECRET);
+    const payload = jwt.verify(token, JWT_SECRET);
+    if (payload.role !== 'admin') throw new Error('wrong_role'); // students' tokens are signed with the same secret
+    req.admin = payload;
     next();
   } catch {
     res.status(401).json({ error: 'invalid_token', message: 'Session expired. Sign in again.' });
@@ -169,13 +175,13 @@ app.get('/api/courses/:code', async (req, res) => {
 
 /* --------------------------------------------------------------- assistant */
 
-const assistantHits = new Map(); // ip -> timestamps, simple sliding-window rate limit
-function rateLimited(ip) {
+const recentHits = new Map(); // ip or "action ip" -> timestamps, simple sliding-window rate limit
+function rateLimited(who) {
   const now = Date.now();
   const windowMs = 5 * 60 * 1000;
-  const hits = (assistantHits.get(ip) ?? []).filter((t) => now - t < windowMs);
+  const hits = (recentHits.get(who) ?? []).filter((t) => now - t < windowMs);
   hits.push(now);
-  assistantHits.set(ip, hits);
+  recentHits.set(who, hits);
   return hits.length > 12;
 }
 
@@ -199,6 +205,7 @@ const AI_ERRORS = {
   missing_key: [400, 'Add your AI API key first.'],
   bad_key: [400, 'The AI service rejected your API key. Check the key and the selected service.'],
   quota: [429, 'Your API key has reached its quota or has no credit left.'],
+  not_found: [404, 'That chapter no longer exists.'],
 };
 
 function sendAiError(res, err) {
@@ -244,8 +251,8 @@ app.post('/api/assistant/ask', async (req, res) => {
   }
 });
 
-/** Whiteboard AI: same on/off switch, rate limit and error answers for both generators. */
-const boardAi = (readInput, generate) => async (req, res) => {
+/** One-shot generators: same on/off switch, rate limit and error answers for all. */
+const generator = (readInput, generate) => async (req, res) => {
   const input = readInput(req.body ?? {});
   if (!input) return res.status(400).json({ error: 'invalid', message: 'Invalid request.' });
   try {
@@ -263,7 +270,7 @@ const boardAi = (readInput, generate) => async (req, res) => {
 
 app.post(
   '/api/assistant/diagram',
-  boardAi(
+  generator(
     ({ prompt }) => (typeof prompt === 'string' && prompt.trim().length >= 3 ? prompt.trim().slice(0, 4000) : null),
     textToMermaid
   )
@@ -271,7 +278,7 @@ app.post(
 
 app.post(
   '/api/assistant/wireframe',
-  boardAi(
+  generator(
     ({ image, texts, theme }) =>
       typeof image === 'string' && image
         ? { image, texts: String(texts ?? '').slice(0, 10000), theme: theme === 'dark' ? 'dark' : 'light' }
@@ -279,6 +286,44 @@ app.post(
     wireframeToHtml
   )
 );
+
+app.post(
+  '/api/assistant/quiz',
+  generator(
+    ({ chapter_id, lang }) => (Number.isInteger(chapter_id) ? { chapterId: chapter_id, lang } : null),
+    async ({ chapterId, lang }, ai) => {
+      const chapter = one(await sql`SELECT * FROM chapters WHERE id = ${chapterId}`);
+      if (!chapter) throw Object.assign(new Error('chapter not found'), { code: 'not_found' });
+      const [courses, resources] = await Promise.all([
+        sql`SELECT * FROM courses WHERE id = ${chapter.course_id}`,
+        sql`SELECT url, chapter_id FROM resources WHERE course_id = ${chapter.course_id} AND url ~* '\\.pdf$' ORDER BY position, id`,
+      ]);
+      const own = resources.filter((r) => r.chapter_id === chapterId);
+      return makeQuiz({ course: courses[0], chapter, files: own.length ? own : resources, lang, ai });
+    }
+  )
+);
+
+/* ------------------------------------------------- search inside the PDFs */
+
+const safe = (handler) => (req, res, next) => handler(req, res).catch(next);
+
+app.get('/api/search', safe(async (req, res) => {
+  res.json(await searchPages(String(req.query.q ?? '')));
+}));
+
+app.get('/api/admin/search-index', requireAdmin, safe(async (_req, res) => {
+  res.json(one(await sql`
+    SELECT count(*) FILTER (WHERE text_pages > 0)::int AS ready,
+           count(*) FILTER (WHERE text_pages = 0)::int AS scanned,
+           count(*) FILTER (WHERE text_pages IS NULL)::int AS pending
+      FROM resources WHERE url ~* '^https?://[^?]+\\.pdf(\\?|$)'`));
+}));
+
+/** A few documents per call, to fit in a serverless function: the admin page calls it until `after` is null. */
+app.post('/api/admin/search-index', requireAdmin, safe(async (req, res) => {
+  res.json({ after: await indexNext(Number(req.body?.after) || 0) });
+}));
 
 /* ------------------------------------------------------- admin: resources */
 
@@ -309,6 +354,7 @@ app.post('/api/resources', requireAdmin, async (req, res) => {
     INSERT INTO resources (course_id, chapter_id, label, url, kind, origin, position)
     VALUES (${course_id}, ${chapter_id}, ${label.trim()}, ${url.trim()}, ${kind}, 'custom', ${next})
     RETURNING *`);
+  await tryIndex(row);
   res.status(201).json(row);
 });
 
@@ -322,6 +368,13 @@ app.put('/api/resources/:id', requireAdmin, async (req, res) => {
     UPDATE resources SET label = ${merged.label.trim()}, url = ${merged.url.trim()}, kind = ${merged.kind},
            chapter_id = ${merged.chapter_id ?? null}
      WHERE id = ${existing.id} RETURNING *`);
+  if (row.url !== existing.url) {
+    // Another document: what was read or reported about the old one no longer holds.
+    await sql`UPDATE resources SET text_pages = NULL WHERE id = ${row.id}`;
+    await sql`DELETE FROM resource_pages WHERE resource_id = ${row.id}`;
+    await sql`DELETE FROM reports WHERE resource_id = ${row.id}`;
+    await tryIndex(row);
+  }
   res.json(row);
 });
 
@@ -409,6 +462,7 @@ app.post('/api/resources/upload', requireAdmin, upload.single('file'), async (re
   const row = one(await sql`
     INSERT INTO resources (course_id, chapter_id, label, url, kind, origin, position)
     VALUES (${courseId}, ${chapterId}, ${label}, ${url}, ${kind}, 'custom', ${next}) RETURNING *`);
+  await tryIndex(row, req.file.buffer);
   res.status(201).json(row);
 });
 
@@ -514,6 +568,116 @@ app.put('/api/student/data', requireStudent, async (req, res) => {
   res.json({ saved: true });
 });
 
+/* ------------------------------------------- documents sent by students */
+
+// shortcut: 4 MB because Vercel refuses bigger requests; send files straight to Blob if students need more
+const proposal = multer({ storage: multer.memoryStorage(), limits: { fileSize: 4 * 1024 * 1024 } }).single('file');
+const MAX_PENDING_PROPOSALS = 10;
+const ZIP_BYTES = '504b0304'; // docx and pptx are ZIP files
+const OLE_BYTES = 'd0cf11e0';
+/** Accepted types: the first bytes must match the extension, and the type we serve is ours, not the sender's. */
+const PROPOSAL_TYPES = {
+  '.pdf': ['25504446', 'application/pdf'],
+  '.docx': [ZIP_BYTES, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+  '.pptx': [ZIP_BYTES, 'application/vnd.openxmlformats-officedocument.presentationml.presentation'],
+  '.doc': [OLE_BYTES, 'application/msword'],
+  '.ppt': [OLE_BYTES, 'application/vnd.ms-powerpoint'],
+};
+
+const receiveProposal = (req, res, next) =>
+  proposal(req, res, (err) =>
+    err
+      ? res.status(413).json({ error: 'too_large', message: 'The file is too large (4 MB at most).' })
+      : next()
+  );
+
+app.post('/api/submissions', requireStudent, receiveProposal, safe(async (req, res) => {
+  const refuse = (message, status = 400) => res.status(status).json({ error: 'invalid', message });
+  const { category } = req.body ?? {};
+  const title = String(req.body?.title ?? '').trim();
+  const course = one(await sql`SELECT id, code FROM courses WHERE id = ${Number(req.body?.course_id) || 0}`);
+  if (!course) return refuse('That module no longer exists.');
+  if (!Object.hasOwn(CATEGORY_LABEL, category ?? '')) return refuse('Pick a valid category.');
+  if (title.length < 2 || title.length > 120) return refuse('Give the document a name of 2 to 120 characters.');
+  if (!req.file) return refuse('Choose a file to upload.');
+  const ext = path.extname(req.file.originalname).toLowerCase();
+  const [bytes, contentType] = PROPOSAL_TYPES[ext] ?? [];
+  if (!bytes || req.file.buffer.toString('hex', 0, 4) !== bytes) return refuse('Send a PDF, Word or PowerPoint file.');
+
+  const { n } = one(await sql`SELECT count(*)::int AS n FROM submissions WHERE student_id = ${req.student.id}`);
+  if (n >= MAX_PENDING_PROPOSALS) return refuse('You already have 10 documents waiting for an answer.', 429);
+
+  let url;
+  try {
+    ({ url } = await put(`proposals/${course.code}/${category}/${course.code}-${category}${ext}`, req.file.buffer, {
+      access: 'public',
+      addRandomSuffix: true,
+      contentType,
+    }));
+  } catch (err) {
+    console.error('blob upload error:', err.message);
+    return res.status(502).json({ error: 'upload_failed', message: 'Could not store the file.' });
+  }
+  await sql`
+    INSERT INTO submissions (student_id, course_id, label, url)
+    VALUES (${req.student.id}, ${course.id}, ${`${CATEGORY_LABEL[category]} — ${title}`}, ${url})`;
+  res.status(201).json({ sent: true });
+}));
+
+app.get('/api/admin/submissions', requireAdmin, safe(async (_req, res) => {
+  res.json(await sql`
+    SELECT p.id, p.label, p.url, p.created_at, c.code AS course_code, coalesce(s.name, s.email) AS student
+      FROM submissions p JOIN courses c ON c.id = p.course_id JOIN students s ON s.id = p.student_id
+     ORDER BY p.created_at`);
+}));
+
+/** One statement, so that a double click cannot publish the document twice. */
+app.post('/api/admin/submissions/:id/accept', requireAdmin, safe(async (req, res) => {
+  const row = one(await sql`
+    WITH taken AS (DELETE FROM submissions WHERE id = ${Number(req.params.id)} RETURNING *)
+    INSERT INTO resources (course_id, label, url, kind, origin, position)
+    SELECT t.course_id, t.label, t.url, 'pdf', 'custom',
+           (SELECT COALESCE(MAX(position), -1) + 1 FROM resources WHERE course_id = t.course_id)
+      FROM taken t
+    RETURNING *`);
+  if (!row) return res.status(404).json({ error: 'not_found', message: 'Already handled.' });
+  await tryIndex(row);
+  res.status(201).json(row);
+}));
+
+app.delete('/api/admin/submissions/:id', requireAdmin, safe(async (req, res) => {
+  const row = one(await sql`DELETE FROM submissions WHERE id = ${Number(req.params.id)} RETURNING url`);
+  if (!row) return res.status(404).json({ error: 'not_found', message: 'Already handled.' });
+  await del(row.url).catch((err) => console.error('blob delete error:', err.message));
+  res.json({ deleted: true });
+}));
+
+/* ------------------------------------------------------------ dead links */
+
+app.post('/api/resources/:id/report', safe(async (req, res) => {
+  if (rateLimited(`report ${req.ip}`)) {
+    return res.status(429).json({ error: 'rate_limited', message: 'Too many reports, wait a few minutes.' });
+  }
+  const row = one(await sql`
+    INSERT INTO reports (resource_id) SELECT id FROM resources WHERE id = ${Number(req.params.id) || 0}
+    ON CONFLICT (resource_id) DO UPDATE SET count = reports.count + 1, last_at = now()
+    RETURNING resource_id`);
+  if (!row) return res.status(404).json({ error: 'not_found', message: 'That link was already removed.' });
+  res.status(201).json({ reported: true });
+}));
+
+app.get('/api/admin/reports', requireAdmin, safe(async (_req, res) => {
+  res.json(await sql`
+    SELECT r.id, r.label, r.url, p.count, p.last_at, c.code AS course_code
+      FROM reports p JOIN resources r ON r.id = p.resource_id JOIN courses c ON c.id = r.course_id
+     ORDER BY p.count DESC, p.last_at DESC`);
+}));
+
+app.delete('/api/admin/reports/:id', requireAdmin, safe(async (req, res) => {
+  await sql`DELETE FROM reports WHERE resource_id = ${Number(req.params.id) || 0}`;
+  res.json({ deleted: true });
+}));
+
 /* ------------------------------------------------------------- whiteboard
  * kind 'link' is a read-only snapshot, 'room' a live session. Creating one needs an
  * account; after that the unguessable id gives access and the key stays in the URL hash.
@@ -522,7 +686,6 @@ app.put('/api/student/data', requireStudent, async (req, res) => {
 const MAX_BOARDS_PER_DAY = 30;
 const MAX_BOARD_FILES_BYTES = 20 * 1024 * 1024;
 
-const safe = (handler) => (req, res, next) => handler(req, res).catch(next);
 const isText = (v, max = Infinity) => typeof v === 'string' && v.length > 0 && v.length <= max;
 const invalidBoard = (res) => res.status(400).json({ error: 'invalid', message: 'Invalid data.' });
 const noBoard = (res) => res.status(404).json({ error: 'not_found', message: 'This drawing no longer exists.' });
@@ -718,6 +881,14 @@ app.delete('/api/exam-dates/:id', requireAdmin, async (req, res) => {
   const rows = await sql`DELETE FROM exam_dates WHERE id = ${Number(req.params.id)} RETURNING id`;
   if (!rows.length) return res.status(404).json({ error: 'not_found', message: 'That entry was already removed.' });
   res.json({ deleted: true });
+});
+
+/** Calendar file for the dates in ?e=2027-01-18 Title. A real address, because iPhones only open those. */
+app.get('/api/calendar.ics', (req, res) => {
+  const events = readEvents(req.query.e);
+  if (!events) return res.status(400).json({ error: 'invalid', message: 'Invalid data.' });
+  // inline: iPhones then offer to add the events, instead of saving a file
+  res.type('text/calendar').set('Content-Disposition', 'inline; filename="miv-hub.ics"').send(toCalendar(events));
 });
 
 /* ------------------------------------------------ AI question history (admin) */

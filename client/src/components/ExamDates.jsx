@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, Trash2, X } from 'lucide-react';
+import { CalendarPlus, Plus, Trash2, X } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useLang } from '../lib/i18n.jsx';
 import { useStudent } from '../lib/student.jsx';
@@ -80,8 +80,20 @@ export default function ExamDates({ semester, courses }) {
   const combined = [...rows, ...personal];
   const upcoming = combined
     .filter((r) => daysUntil(r.date) >= 0)
-    .sort((a, b) => (a.date < b.date ? -1 : 1))
-    .slice(0, 8);
+    .sort((a, b) => (a.date < b.date ? -1 : 1));
+
+  const event = (r) => ({
+    date: r.date,
+    title: [t(`examkind.${r.kind}`), r.course_code, pick(r, 'title')].filter(Boolean).join(' · '),
+  });
+
+  const googleUrl = (r) => {
+    const { date, title } = event(r);
+    const next = new Date(`${date}T00:00:00Z`);
+    next.setUTCDate(next.getUTCDate() + 1);
+    const dates = `${date}/${next.toISOString().slice(0, 10)}`.replaceAll('-', '');
+    return `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: title, dates })}`;
+  };
 
   const countdown = (n) => {
     if (n === 0) return t('exams.today');
@@ -119,13 +131,13 @@ export default function ExamDates({ semester, courses }) {
         <p className="mt-3 text-sm text-muted">{t('exams.empty')}</p>
       ) : (
         <ul className="mt-2 divide-y divide-ink/20">
-          {upcoming.map((r) => {
+          {upcoming.slice(0, 8).map((r) => {
             const n = daysUntil(r.date);
             return (
-              <li key={r.id} className="flex items-center gap-4 py-3">
+              <li key={r.id} className="flex items-center gap-3 py-3">
                 <span className="w-[4.25rem] shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums">{fmtDate(r.date)}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{pick(r, 'title')}</span>
+                  <span className="block break-words text-sm font-medium leading-snug">{pick(r, 'title')}</span>
                   <span className="block text-sm text-muted">
                     {[t(`examkind.${r.kind}`), r.course_code].filter(Boolean).join(' · ')}
                   </span>
@@ -133,6 +145,16 @@ export default function ExamDates({ semester, courses }) {
                 <span className={`shrink-0 text-sm tabular-nums ${n <= 7 ? 'font-semibold text-danger' : 'text-muted'}`}>
                   {countdown(n)}
                 </span>
+                <a
+                  href={googleUrl(r)}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`${t('exams.google')} : ${pick(r, 'title')}`}
+                  title={t('exams.google')}
+                  className={`shrink-0 rounded-md p-2 text-muted transition-colors hover:text-accent ${r.source === 'personal' ? '-mx-2' : '-mr-2'}`}
+                >
+                  <CalendarPlus className="h-4 w-4" strokeWidth={1.75} />
+                </a>
                 {r.source === 'personal' && (
                   <button
                     type="button"
@@ -147,6 +169,15 @@ export default function ExamDates({ semester, courses }) {
             );
           })}
         </ul>
+      )}
+      {upcoming.length > 0 && (
+        <>
+          <a href={api.calendarUrl(upcoming.slice(0, 50).map(event))} className="btn-ghost mt-3 w-full">
+            <CalendarPlus className="h-4 w-4" strokeWidth={1.9} />
+            {t('exams.calendar')}
+          </a>
+          <p className="mt-2 text-xs text-muted">{t('exams.calendarHint')}</p>
+        </>
       )}
     </section>
   );

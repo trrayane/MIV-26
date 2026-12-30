@@ -183,47 +183,96 @@ ${texts}`,
     image
   );
 
-export async function askAssistant({ course, chapters, files, question, lang, ai }) {
+/** Sends the course files with a prompt; `instruct(usedCount)` writes it once the readable files are known. */
+async function askWithFiles({ files, ai, instruct, config }) {
   checkAi(ai);
 
   const courseFiles = await collectCourseFiles(files);
 
   if (ai.provider !== 'gemini') {
     const { text, usedCount } = await readFiles(courseFiles, ai.provider);
-    const instructions = buildInstructions({ course, chapters, question, lang, usedCount });
+    const instructions = instruct(usedCount);
     const answer = await complete(ai, text ? `Documents du cours :\n\n${text}\n\n${instructions}` : instructions);
     if (!answer) throw failure('empty_response');
     return { answer, usedFiles: usedCount };
   }
 
   const { key } = ai;
+  const send = async ({ parts, usedCount }) => {
+    const data = await callGemini(
+      {
+        contents: [{ role: 'user', parts: [...parts, { text: instruct(usedCount) }] }],
+        generationConfig: { temperature: 0.4, maxOutputTokens: MAX_OUTPUT_TOKENS, ...config },
+      },
+      key
+    );
+    return { answer: extractAnswer(data), usedFiles: usedCount };
+  };
 
   // Fast path: cached File API refs, tiny request payload.
   try {
-    const { parts, usedCount } = await buildFileDataParts(courseFiles, key);
-    const instructions = buildInstructions({ course, chapters, question, lang, usedCount });
-    const body = {
-      contents: [{ role: 'user', parts: [...parts, { text: instructions }] }],
-      generationConfig: { temperature: 0.4, maxOutputTokens: MAX_OUTPUT_TOKENS },
-    };
-    const answer = extractAnswer(await callGemini(body, key));
-    if (answer) return { answer, usedFiles: usedCount };
+    const result = await send(await buildFileDataParts(courseFiles, key));
+    if (result.answer) return result;
   } catch (err) {
     if (err.code === 'bad_key' || err.code === 'quota') throw err;
     // otherwise fall through to the slower, more resilient inline path below
   }
 
   // Fallback: inline base64.
-  const { parts, usedCount } = buildInlineParts(courseFiles);
-  const instructions = buildInstructions({ course, chapters, question, lang, usedCount });
-  const body = {
-    contents: [{ role: 'user', parts: [...parts, { text: instructions }] }],
-    generationConfig: { temperature: 0.4, maxOutputTokens: MAX_OUTPUT_TOKENS },
-  };
-  const data = await callGemini(body, key);
-  const answer = extractAnswer(data);
-  if (!answer) {
-    throw failure('empty_response');
+  const result = await send(buildInlineParts(courseFiles));
+  if (!result.answer) throw failure('empty_response');
+  return result;
+}
+
+export const askAssistant = ({ course, chapters, files, question, lang, ai }) =>
+  askWithFiles({
+    files,
+    ai,
+    instruct: (usedCount) => buildInstructions({ course, chapters, question, lang, usedCount }),
+  });
+
+const isText = (v) => typeof v === 'string' && v.trim() !== '';
+const list = (v) => (Array.isArray(v) ? v : []);
+
+/** Reads the AI's quiz, keeping only complete questions and cards. */
+export function parseQuiz(answer) {
+  let data;
+  try {
+    data = JSON.parse(answer.slice(answer.indexOf('{'), answer.lastIndexOf('}') + 1));
+  } catch {
+    throw failure('empty_response', 'quiz is not JSON');
   }
-  return { answer, usedFiles: usedCount };
+  const questions = list(data.questions)
+    .filter((q) => isText(q?.question) && list(q.choices).length > 1 && q.choices.every(isText) && isText(q.choices[q.answer]))
+    .map(({ question, choices, answer: right, explanation }) => ({
+      question,
+      // Shuffled: AIs tend to put the right answer in the same place.
+      choices: choices
+        .map((text, i) => ({ text, right: i === right, order: Math.random() }))
+        .sort((a, b) => a.order - b.order)
+        .map(({ text, right: isRight }) => ({ text, right: isRight })),
+      explanation: isText(explanation) ? explanation : '',
+    }));
+  const cards = list(data.cards)
+    .filter((c) => isText(c?.front) && isText(c.back))
+    .map(({ front, back }) => ({ front, back }));
+  if (!questions.length) throw failure('empty_response', 'quiz has no usable question');
+  return { questions, cards };
+}
+
+export async function makeQuiz({ course, chapter, files, lang, ai }) {
+  const en = lang === 'en';
+  const { answer } = await askWithFiles({
+    files,
+    ai,
+    config: { maxOutputTokens: 16000, responseMimeType: 'application/json' },
+    instruct: (usedCount) => `Tu prépares un étudiant à l'examen du module "${en ? course.title_en : course.title_fr}" (${course.code}) du Master Informatique Visuelle (USTHB).
+Écris 8 questions à choix multiples et 8 fiches de révision portant uniquement sur le chapitre "${en ? chapter.title_en : chapter.title_fr}".
+${usedCount > 0 ? 'Des documents du module sont joints : appuie-toi sur les passages qui traitent de ce chapitre.' : "Aucun document n'est joint : utilise tes connaissances sur ce sujet."}
+Chaque question a 4 choix, dont un seul est juste ; les autres sont plausibles. L'explication tient en une ou deux phrases et ne cite pas les choix par leur numéro ou leur lettre.
+Écris en ${en ? 'anglais' : 'français'}, en texte brut : ni markdown, ni LaTeX.
+Réponds uniquement avec ce JSON, où "answer" est la position du bon choix, de 0 à 3 :
+{"questions":[{"question":"","choices":["","","",""],"answer":0,"explanation":""}],"cards":[{"front":"notion ou question courte","back":"réponse en une à trois phrases"}]}`,
+  });
+  return parseQuiz(answer);
 }

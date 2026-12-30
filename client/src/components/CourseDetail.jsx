@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useIsPresent } from 'framer-motion';
-import { ChevronDown, ArrowUpRight, Check, Download, Eye, PenLine, Send, X } from 'lucide-react';
+import { ChevronDown, ArrowUpRight, Check, Download, Eye, Flag, ListChecks, PenLine, Send, Share2, X } from 'lucide-react';
 import { useLang } from '../lib/i18n.jsx';
 import { api, fileUrl } from '../lib/api.js';
 import { openMode } from '../lib/documents.js';
@@ -13,6 +13,8 @@ import { useStudent } from '../lib/student.jsx';
 import { useAiKey } from '../lib/aiKey.js';
 import AiKey from './AiKey.jsx';
 import Doodle from './Doodle.jsx';
+import Propose from './Propose.jsx';
+import Quiz from './Quiz.jsx';
 import SignInGate from './SignInGate.jsx';
 
 /** True if the resource was added within the last 7 days. */
@@ -27,16 +29,28 @@ export default function CourseDetail({ course, ...props }) {
   return <AnimatePresence>{course && <CoursePanel key={course.code} course={course} {...props} />}</AnimatePresence>;
 }
 
-function CoursePanel({ course, focusResources = false, onClose }) {
+function CoursePanel({ course, focusResources = false, reading, onClose }) {
   const { t, pick } = useLang();
   useProgressVersion();
   const present = useIsPresent();
   // No taps while the panel slides in: the second tap of a double tap would open whatever lands under the finger.
   const [settled, setSettled] = useState(false);
   const [preview, setPreview] = useState(null);
+  const [quiz, setQuiz] = useState(null); // the chapter being tested
+  const [aiEnabled, setAiEnabled] = useState(false);
   const panel = useRef(null);
   const resources = useRef(null);
-  useBackClose(present, onClose);
+  useBackClose(present, onClose, `/m/${course.code}`);
+
+  useEffect(() => {
+    // After useBackClose's own timer: the document must come above the module in the history.
+    const timer = reading && setTimeout(() => setPreview(reading));
+    return () => clearTimeout(timer);
+  }, [reading]);
+
+  useEffect(() => {
+    api.assistantStatus().then((s) => setAiEnabled(s.enabled)).catch(() => {});
+  }, []);
 
   useEffect(() => {
     // Not scrollIntoView: the panel is still off screen, so it would also push the page sideways.
@@ -52,10 +66,10 @@ function CoursePanel({ course, focusResources = false, onClose }) {
   }, [present]);
 
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && !preview && onClose();
+    const onKey = (e) => e.key === 'Escape' && !preview && !quiz && onClose();
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose, preview]);
+  }, [onClose, preview, quiz]);
 
   const general = course.resources?.filter((r) => !r.chapter_id) ?? [];
   const groupedGeneral = groupResources(general);
@@ -95,9 +109,12 @@ function CoursePanel({ course, focusResources = false, onClose }) {
                 {pick(course, 'title')}
               </h2>
             </div>
-            <button type="button" onClick={onClose} aria-label={t('detail.close')} className="btn-ghost p-2">
-              <X className="h-4 w-4" strokeWidth={2} />
-            </button>
+            <div className="flex shrink-0 gap-2">
+              <ShareButton course={course} />
+              <button type="button" onClick={onClose} aria-label={t('detail.close')} className="btn-ghost p-2">
+                <X className="h-4 w-4" strokeWidth={2} />
+              </button>
+            </div>
           </div>
         </header>
 
@@ -131,7 +148,7 @@ function CoursePanel({ course, focusResources = false, onClose }) {
             </dl>
           </section>
 
-          <AssistantPanel course={course} />
+          {aiEnabled && <AssistantPanel course={course} />}
 
           <div ref={resources}>
             {course.resources?.some((r) => r.url?.startsWith('/files/')) && (
@@ -189,17 +206,55 @@ function CoursePanel({ course, focusResources = false, onClose }) {
                 <ol className="card divide-y divide-hair overflow-hidden">
                   {course.chapters.map((ch) => {
                     const links = byChapter(ch.id);
-                    return <ChapterRow key={ch.id} course={course} chapter={ch} links={links} onPreview={setPreview} />;
+                    return <ChapterRow key={ch.id} course={course} chapter={ch} links={links} onPreview={setPreview} onQuiz={aiEnabled ? setQuiz : null} />;
                   })}
                 </ol>
               )}
             </section>
           </div>
+
+          <Propose course={course} />
         </div>
       </motion.div>
 
+      {quiz && <Quiz chapter={quiz} onClose={() => setQuiz(null)} />}
+
       <DocumentViewer resource={preview} onClose={() => setPreview(null)} />
     </motion.div>
+  );
+}
+
+/** Phones open their share sheet (WhatsApp, Discord…); computers copy the address. */
+function ShareButton({ course }) {
+  const { t, pick } = useLang();
+  const [copied, setCopied] = useState(false);
+  const url = `${window.location.origin}/m/${course.code}`;
+
+  const share = async () => {
+    try {
+      if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+        await navigator.share({ title: `${pick(course, 'title')} · MIV Hub`, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }
+    } catch (err) {
+      if (err.name !== 'AbortError') window.prompt(t('draw.copy'), url); // clipboard refused: copy by hand
+    }
+  };
+
+  return (
+    <button type="button" onClick={share} aria-label={t('detail.share')} title={t('detail.share')} className="btn-ghost p-2">
+      {copied ? (
+        <>
+          <Check className="h-4 w-4" strokeWidth={2} />
+          <span role="status">{t('draw.copied')}</span>
+        </>
+      ) : (
+        <Share2 className="h-4 w-4" strokeWidth={2} />
+      )}
+    </button>
   );
 }
 
@@ -207,7 +262,6 @@ function AssistantPanel({ course }) {
   const { t, lang } = useLang();
   const aiKey = useAiKey();
   const { student } = useStudent();
-  const [enabled, setEnabled] = useState(null);
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState('');
   const [messages, setMessages] = useState([]);
@@ -215,16 +269,10 @@ function AssistantPanel({ course }) {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    api.assistantStatus().then((s) => setEnabled(s.enabled)).catch(() => setEnabled(false));
-  }, []);
-
-  useEffect(() => {
     setMessages([]);
     setQuestion('');
     setError(null);
   }, [course?.code]);
-
-  if (!enabled) return null;
 
   const ask = async (e) => {
     e.preventDefault();
@@ -305,7 +353,7 @@ function AssistantPanel({ course }) {
   );
 }
 
-function ChapterRow({ course, chapter, links, onPreview }) {
+function ChapterRow({ course, chapter, links, onPreview, onQuiz }) {
   const { t, pick } = useLang();
   const done = isChapterDone(course.code, chapter.id);
 
@@ -324,7 +372,14 @@ function ChapterRow({ course, chapter, links, onPreview }) {
               ))}
             </ul>
           )}
-          <ChapterNotes course={course} chapter={chapter} />
+          <ChapterNotes course={course} chapter={chapter}>
+            {onQuiz && (
+              <button type="button" onClick={() => onQuiz(chapter)} className="inline-flex items-center gap-1.5 py-1 text-xs text-muted transition hover:text-accent">
+                <ListChecks className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                {t('quiz.open')}
+              </button>
+            )}
+          </ChapterNotes>
         </div>
         <button
           type="button"
@@ -343,7 +398,7 @@ function ChapterRow({ course, chapter, links, onPreview }) {
   );
 }
 
-function ChapterNotes({ course, chapter }) {
+function ChapterNotes({ course, chapter, children }) {
   const { t } = useLang();
   const [value, setValue] = useState(() => getNote(course.code, chapter.id));
   const [open, setOpen] = useState(() => Boolean(getNote(course.code, chapter.id)));
@@ -355,16 +410,19 @@ function ChapterNotes({ course, chapter }) {
 
   return (
     <div className="mt-2.5">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="inline-flex items-center gap-1.5 py-1 text-xs text-muted transition hover:text-accent"
-      >
-        <PenLine className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
-        {t('detail.notes')}
-        {value && !open && <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />}
-      </button>
+      <div className="flex flex-wrap gap-x-5">
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className="inline-flex items-center gap-1.5 py-1 text-xs text-muted transition hover:text-accent"
+        >
+          <PenLine className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+          {t('detail.notes')}
+          {value && !open && <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />}
+        </button>
+        {children}
+      </div>
       {open && (
         <textarea
           value={value}
@@ -418,12 +476,12 @@ function ResourceRow({ resource, dense = false, onPreview }) {
     </>
   );
 
-  const cls = `group flex w-full items-center gap-3 px-4 text-left transition-colors hover:bg-canvas ${
+  const cls = `group flex min-w-0 flex-1 items-center gap-3 pl-4 pr-2 text-left transition-colors hover:bg-canvas ${
     dense ? 'py-2' : 'py-2.5'
   }`;
 
   return (
-    <li>
+    <li className="flex">
       {previewable ? (
         <button type="button" onClick={() => onPreview(resource)} className={cls}>
           {inner}
@@ -437,6 +495,37 @@ function ResourceRow({ resource, dense = false, onPreview }) {
           {inner}
         </a>
       )}
+      <ReportButton resource={resource} />
     </li>
+  );
+}
+
+/** Tells the admin that a link is dead. */
+function ReportButton({ resource }) {
+  const { t } = useLang();
+  const [sent, setSent] = useState(false);
+
+  const report = async () => {
+    if (!window.confirm(t('report.confirm').replace('{label}', resource.label))) return;
+    try {
+      await api.reportResource(resource.id);
+      setSent(true);
+    } catch (err) {
+      window.alert(err.message);
+    }
+  };
+
+  const label = t(sent ? 'report.sent' : 'report.open');
+  return (
+    <button
+      type="button"
+      onClick={report}
+      disabled={sent}
+      aria-label={label}
+      title={label}
+      className={`grid w-11 shrink-0 place-items-center transition-colors ${sent ? 'text-accent' : 'text-muted hover:text-danger'}`}
+    >
+      {sent ? <Check className="h-4 w-4" strokeWidth={2} /> : <Flag className="h-3.5 w-3.5" strokeWidth={1.9} />}
+    </button>
   );
 }

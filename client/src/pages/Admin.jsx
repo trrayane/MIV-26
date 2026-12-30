@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, FolderOpen, LogOut, Pencil, Plus, Trash2, UploadCloud } from 'lucide-react';
 import { api, getToken, setToken } from '../lib/api.js';
 import { useLang } from '../lib/i18n.jsx';
-import { KindIcon, Select, Skeleton, Toggle } from '../components/ui.jsx';
+import { DocumentViewer, KindIcon, Select, Skeleton, Toggle } from '../components/ui.jsx';
+import DatePicker from '../components/DatePicker.jsx';
 import { Underlined } from '../components/Doodle.jsx';
 import { groupResources } from '../lib/resourceGroups.js';
 
@@ -124,6 +125,12 @@ function Workspace({ onSignOut }) {
     });
   }, [activeCode]);
 
+  const module = useRef(null);
+  const openModule = (code) => {
+    setActiveCode(code);
+    module.current.scrollIntoView();
+  };
+
   const refresh = () => activeCode && api.course(activeCode).then(setCourse);
 
   const flash = (msg) => {
@@ -159,13 +166,19 @@ function Workspace({ onSignOut }) {
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2 lg:items-start">
         <div className="min-w-0 space-y-6">
+          <Submissions onChanged={() => { flash(t('admin.saved')); refresh(); }} />
+          <Reports onOpen={openModule} />
+          <SearchIndex />
           <AssistantToggle onChanged={(msg) => flash(msg)} />
           <AiHistory />
         </div>
-        <SemesterManager onChanged={(msg) => flash(msg)} />
+        <div className="min-w-0 space-y-6">
+          <SemesterManager onChanged={(msg) => flash(msg)} />
+          <ExamManager courses={courses} onChanged={() => flash(t('admin.saved'))} />
+        </div>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[280px_1fr] lg:items-start">
+      <div ref={module} className="mt-6 grid scroll-mt-20 gap-6 lg:grid-cols-[280px_1fr] lg:items-start">
         <nav aria-label={t('admin.pickCourse')} className="card scroll-slim max-h-[45vh] overflow-y-auto p-3 lg:sticky lg:top-24 lg:max-h-[70vh]">
           <input
             type="search"
@@ -979,6 +992,267 @@ function ChapterItem({ chapter, onRemove, onChanged }) {
         <Trash2 className="h-4 w-4" strokeWidth={1.8} />
       </button>
     </li>
+  );
+}
+
+/* ------------------------------------------------ documents from students */
+
+function Submissions({ onChanged }) {
+  const { t } = useLang();
+  const [rows, setRows] = useState([]);
+  const [preview, setPreview] = useState(null);
+  const [busy, setBusy] = useState(null);
+  const [error, setError] = useState(null);
+
+  const load = () => api.submissions().then(setRows);
+  useEffect(() => { load(); }, []);
+
+  const answer = (send, id) => async () => {
+    setBusy(id);
+    setError(null);
+    try {
+      await send(id);
+      onChanged();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(null);
+      load();
+    }
+  };
+
+  return (
+    <section className="card p-5">
+      <div className="flex items-center gap-2">
+        <h2 className="text-base font-semibold">{t('admin.submissions')}</h2>
+        <span className="ml-auto text-xs tabular-nums text-muted">{rows.length}</span>
+      </div>
+      <p className="mt-1 text-xs text-muted">{t('admin.submissionsHint')}</p>
+      {rows.length > 0 && (
+        <ul className="mt-4 divide-y divide-hair border-t border-hair">
+          {rows.map((r) => (
+            <li key={r.id} className="py-3">
+              <button type="button" onClick={() => setPreview({ label: r.label, url: r.url })} className="link break-words text-left text-sm">
+                {r.label}
+              </button>
+              <p className="mt-0.5 text-xs text-muted">{r.course_code} · {r.student}</p>
+              <div className="mt-2.5 flex gap-2">
+                <button type="button" disabled={busy !== null} onClick={answer(api.acceptSubmission, r.id)} className="btn-primary py-2">
+                  <Check className="h-4 w-4" strokeWidth={2} />
+                  {t('admin.accept')}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => window.confirm(t('admin.confirmRefuse')) && answer(api.refuseSubmission, r.id)()}
+                  className="btn-ghost py-2"
+                >
+                  {t('admin.refuse')}
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && <p role="alert" className="mt-3 text-xs text-danger">{error}</p>}
+      <DocumentViewer resource={preview} onClose={() => setPreview(null)} />
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------ dead links */
+
+function Reports({ onOpen }) {
+  const { t } = useLang();
+  const [rows, setRows] = useState([]);
+
+  const load = () => api.reports().then(setRows);
+  useEffect(() => { load(); }, []);
+
+  const clear = async (id) => {
+    await api.clearReport(id);
+    load();
+  };
+
+  return (
+    <section className="card p-5">
+      <div className="flex items-center gap-2">
+        <h2 className="text-base font-semibold">{t('admin.reports')}</h2>
+        <span className="ml-auto text-xs tabular-nums text-muted">{rows.length}</span>
+      </div>
+      <p className="mt-1 text-xs text-muted">{t('admin.reportsHint')}</p>
+      {rows.length > 0 && (
+        <ul className="mt-4 divide-y divide-hair border-t border-hair">
+          {rows.map((r) => (
+            <li key={r.id} className="py-3">
+              <a href={r.url} target="_blank" rel="noreferrer" className="link break-words text-sm">{r.label}</a>
+              <p className="mt-0.5 text-xs text-muted">{r.course_code} · {t('admin.reportCount').replace('{n}', r.count)}</p>
+              <div className="mt-2.5 flex gap-2">
+                <button type="button" onClick={() => onOpen(r.course_code)} className="btn-ghost py-2">
+                  <Pencil className="h-4 w-4" strokeWidth={1.8} />
+                  {t('admin.openModule')}
+                </button>
+                <button type="button" onClick={() => clear(r.id)} className="btn-ghost py-2">{t('admin.reportDone')}</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/* ------------------------------------------------- search inside the PDFs */
+
+function SearchIndex() {
+  const { t } = useLang();
+  const [counts, setCounts] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  const load = () => api.searchIndex().then(setCounts);
+  useEffect(() => { load(); }, []);
+
+  const run = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      let after = 0;
+      while (after !== null) {
+        ({ after } = await api.indexNext(after));
+        await load();
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!counts) return null;
+  return (
+    <section className="card p-5">
+      <h2 className="text-base font-semibold">{t('admin.searchIndex')}</h2>
+      <p role="status" className="mt-1 text-sm">
+        {t('admin.searchReady').replace('{n}', counts.ready)}
+        {counts.scanned > 0 && ` · ${t('admin.searchScanned').replace('{n}', counts.scanned)}`}
+        {counts.pending > 0 && ` · ${t('admin.searchPending').replace('{n}', counts.pending)}`}
+      </p>
+      <p className="mt-1 text-xs text-muted">{t('admin.searchHint')}</p>
+      {counts.pending > 0 && (
+        <button type="button" disabled={busy} onClick={run} className="btn-primary mt-3">
+          {t(busy ? 'admin.searchRunning' : 'admin.searchRun')}
+        </button>
+      )}
+      {error && <p role="alert" className="mt-3 text-xs text-danger">{error}</p>}
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------- exam dates */
+
+const EXAM_KINDS = ['exam', 'deadline', 'td', 'tp', 'other'];
+
+function ExamManager({ courses, onChanged }) {
+  const { t, pick } = useLang();
+  const empty = { semester: 1, title_fr: '', date: '', kind: 'exam', course_code: '' };
+  const [rows, setRows] = useState([]);
+  const [form, setForm] = useState(empty);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  const load = () => api.adminExamDates().then(setRows);
+  useEffect(() => { load(); }, []);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await api.createExamDate(form);
+      setForm({ ...empty, semester: form.semester });
+      load();
+      onChanged();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (id) => {
+    if (!window.confirm(t('admin.confirmDelete'))) return;
+    await api.deleteExamDate(id);
+    load();
+    onChanged();
+  };
+
+  return (
+    <section className="card p-5">
+      <h2 className="text-base font-semibold">{t('admin.examDates')}</h2>
+      <p className="mt-1 text-xs text-muted">{t('admin.examDatesHint')}</p>
+
+      {rows.length === 0 ? (
+        <p className="mt-4 text-sm text-muted">{t('admin.noExams')}</p>
+      ) : (
+        <ul className="scroll-slim mt-4 max-h-80 divide-y divide-hair overflow-y-auto border-y border-hair">
+          {rows.map((r) => (
+            <li key={r.id} className="flex items-center gap-3 py-2">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{pick(r, 'title')}</span>
+                <span className="block text-xs text-muted">
+                  {[r.date, t(`examkind.${r.kind}`), `S${r.semester}`, r.course_code].filter(Boolean).join(' · ')}
+                </span>
+              </span>
+              <button type="button" onClick={() => remove(r.id)} aria-label={t('admin.delete')} title={t('admin.delete')} className="rounded-md p-2 text-muted transition hover:bg-accent-soft hover:text-accent">
+                <Trash2 className="h-4 w-4" strokeWidth={1.8} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <label className="label" htmlFor="exam-title">{t('admin.examTitle')}</label>
+          <input id="exam-title" value={form.title_fr} onChange={(e) => setForm({ ...form, title_fr: e.target.value })} className="field" placeholder="Examen final" />
+        </div>
+        <div>
+          <span className="label">{t('admin.examDate')}</span>
+          <DatePicker value={form.date} onChange={(date) => setForm({ ...form, date })} />
+        </div>
+        <div>
+          <label className="label" htmlFor="exam-kind">{t('admin.examKind')}</label>
+          <Select id="exam-kind" value={form.kind} onChange={(kind) => setForm({ ...form, kind })} options={EXAM_KINDS.map((k) => ({ value: k, label: t(`examkind.${k}`) }))} />
+        </div>
+        <div>
+          <label className="label" htmlFor="exam-semester">{t('sem.s')}</label>
+          <Select
+            id="exam-semester"
+            value={form.semester}
+            onChange={(semester) => setForm({ ...form, semester, course_code: '' })}
+            options={[1, 2, 3, 4].map((n) => ({ value: n, label: `${t('sem.s')} ${n}` }))}
+          />
+        </div>
+        <div>
+          <label className="label" htmlFor="exam-course">{t('admin.examModule')}</label>
+          <Select
+            id="exam-course"
+            value={form.course_code}
+            onChange={(course_code) => setForm({ ...form, course_code })}
+            options={[
+              { value: '', label: t('admin.examAll') },
+              ...courses.filter((c) => c.semester === form.semester).map((c) => ({ value: c.code, label: `${c.code} — ${pick(c, 'title')}` })),
+            ]}
+          />
+        </div>
+        {error && <p role="alert" className="text-xs text-danger sm:col-span-2">{error}</p>}
+        <button type="submit" disabled={busy || !form.title_fr.trim() || !form.date} className="btn-primary sm:col-span-2">
+          <Plus className="h-4 w-4" strokeWidth={2} />
+          {t('admin.addExam')}
+        </button>
+      </form>
+    </section>
   );
 }
 

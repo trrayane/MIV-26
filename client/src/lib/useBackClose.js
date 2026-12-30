@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 
-/** Makes the browser's back button (or the phone's back gesture) close an open panel instead of leaving the page. */
-export function useBackClose(open, onClose) {
+/** Makes the browser's back button (or the phone's back gesture) close an open panel instead of leaving the page.
+ * With `url`, the open panel also shows its own address. */
+export function useBackClose(open, onClose, url) {
   const close = useRef(onClose);
   close.current = onClose;
 
@@ -14,7 +15,7 @@ export function useBackClose(open, onClose) {
     // Deferred so that StrictMode's extra mount in development adds nothing to the history.
     const timer = setTimeout(() => {
       depth = (history.state?.overlay ?? 0) + 1;
-      history.pushState({ ...history.state, overlay: depth }, '');
+      history.pushState({ ...history.state, overlay: depth }, '', url);
     });
     window.addEventListener('popstate', onPop);
     return () => {

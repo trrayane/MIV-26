@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { SEMESTERS } from '../server/src/curriculum.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
@@ -69,7 +70,7 @@ const offline = {
   },
 };
 
-/** Decoders and fonts the phone PDF reader fetches for scanned pages and PDFs without embedded fonts. */
+/** Decoders and fonts the PDF reader fetches for scanned pages and PDFs without embedded fonts. */
 const pdfAssets = {
   name: 'pdf-assets',
   apply: 'build',
@@ -83,8 +84,36 @@ const pdfAssets = {
   },
 };
 
+const escapeHtml = (text) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** A copy of index.html at /m/CODE for each module: WhatsApp and Discord read its title without running the site. */
+const modulePages = {
+  name: 'module-pages',
+  apply: 'build',
+  generateBundle: {
+    order: 'post',
+    handler(_options, bundle) {
+      const html = bundle['index.html'].source;
+      const modules = SEMESTERS.flatMap((s) => s.units.flatMap((u) => u.courses.map((c) => ({ ...c, semester: s.number }))));
+      for (const { code, title_fr, summary_fr, semester } of modules) {
+        const title = escapeHtml(`${title_fr} · MIV Hub`);
+        const text = `Semestre ${semester}. ${summary_fr ?? 'Cours, TD, TP et examens du module.'}`;
+        const description = escapeHtml(text.length > 200 ? `${text.slice(0, text.lastIndexOf(' ', 199))}…` : text);
+        this.emitFile({
+          type: 'asset',
+          fileName: `m/${code}/index.html`,
+          source: html
+            .replace(/<title>[^<]*/, () => `<title>${title}`)
+            .replace(/(property="og:title" content=")[^"]*/, (_, start) => start + title)
+            .replace(/((?:name="description"|property="og:description") content=")[^"]*/g, (_, start) => start + description),
+        });
+      }
+    },
+  },
+};
+
 export default defineConfig({
-  plugins: [react(), commandPalette, pdfAssets, offline],
+  plugins: [react(), commandPalette, pdfAssets, offline, modulePages],
   optimizeDeps: { esbuildOptions: { plugins: [commandPaletteDev] } },
   server: {
     port: 5173,

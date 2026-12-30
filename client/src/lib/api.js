@@ -39,20 +39,26 @@ async function request(path, { method = 'GET', body, auth = false, ai = false } 
   return payload;
 }
 
-async function uploadResource(formData) {
-  const token = getToken();
-  const res = await fetch(`${BASE}/api/resources/upload`, {
+async function upload(path, token, formData) {
+  const res = await fetch(`${BASE}/api${path}`, {
     method: 'POST',
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: formData,
   });
   const payload = res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) {
-    if (res.status === 401) setToken(null);
-    throw new Error(payload?.message || `Request failed (${res.status})`);
+    const err = new Error(payload?.message || `Request failed (${res.status})`);
+    err.status = res.status;
+    throw err;
   }
   return payload;
 }
+
+const uploadResource = (formData) =>
+  upload('/resources/upload', getToken(), formData).catch((err) => {
+    if (err.status === 401) setToken(null);
+    throw err;
+  });
 
 export const api = {
   program: () => request('/program'),
@@ -97,6 +103,25 @@ export const api = {
   deleteExamDate: (id) => request(`/exam-dates/${id}`, { method: 'DELETE', auth: true }),
 
   aiQuestions: (limit = 100) => request(`/admin/ai-questions?limit=${limit}`, { auth: true }),
+  search: (q) => request(`/search?q=${encodeURIComponent(q)}`),
+  searchIndex: () => request('/admin/search-index', { auth: true }),
+  indexNext: (after) => request('/admin/search-index', { method: 'POST', body: { after }, auth: true }),
+
+  makeQuiz: (chapter_id, lang) => request('/assistant/quiz', { method: 'POST', body: { chapter_id, lang }, ai: true }),
+
+  proposeDocument: (formData) => upload('/submissions', getStudentToken(), formData),
+  submissions: () => request('/admin/submissions', { auth: true }),
+  acceptSubmission: (id) => request(`/admin/submissions/${id}/accept`, { method: 'POST', auth: true }),
+  refuseSubmission: (id) => request(`/admin/submissions/${id}`, { method: 'DELETE', auth: true }),
+
+  reportResource: (id) => request(`/resources/${id}/report`, { method: 'POST' }),
+  reports: () => request('/admin/reports', { auth: true }),
+  clearReport: (id) => request(`/admin/reports/${id}`, { method: 'DELETE', auth: true }),
+
+  /** Calendar file for [{ date, title }]. */
+  calendarUrl: (events) =>
+    fileUrl(`/api/calendar.ics?${new URLSearchParams(events.map((e) => ['e', `${e.date} ${e.title.slice(0, 200)}`]))}`),
+
   deleteAiQuestion: (id) => request(`/admin/ai-questions/${id}`, { method: 'DELETE', auth: true }),
 
   studentRegister: (email, password, name) =>

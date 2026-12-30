@@ -25,6 +25,7 @@ export default function App() {
         <main className={`flex-1 ${onDraw ? 'min-h-0' : ''}`}>
           <Routes>
             <Route path="/" element={<Hub program={program} />} />
+            <Route path="/m/:code" element={<Hub program={program} />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/draw" element={<Suspense fallback={null}><Draw /></Suspense>} />
             <Route path="*" element={<NotFound />} />

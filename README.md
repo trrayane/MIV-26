@@ -38,13 +38,17 @@ Le programme vient des documents de la faculté : la
 ## Fonctionnalités
 
 ### Les cours
-- **Lecture sans quitter le site** : PDF, Word, PowerPoint et Google Drive s'ouvrent par-dessus la page. Sur téléphone, un lecteur intégré fait défiler toutes les pages du PDF.
+- **Lecture sans quitter le site** : PDF, Word, PowerPoint et Google Drive s'ouvrent par-dessus la page. Le lecteur PDF marche aussi sur téléphone.
 - **Documents classés** : cours, TD, TP, examens, enregistrements et liens de référence, par module et par chapitre.
-- **Recherche en direct** par code, titre, résumé, enseignant ou chapitre.
+- **Recherche en direct** par code, titre, résumé, enseignant ou chapitre, et **dans le texte des PDF** : le résultat s'ouvre à la bonne page.
+- **Un lien par module** (`/m/ALGC`), avec son propre titre dans WhatsApp et Discord.
+- **Participation des étudiants** : proposer un document, signaler un lien mort.
 
 ### Le suivi
 - **Progression** par chapitre, par module et par semestre, avec signets et notes personnelles.
-- **Échéances** : dates officielles et rappels personnels dans une seule liste.
+- **Reprise de lecture** : chaque PDF se rouvre à la dernière page lue.
+- **Échéances** : dates officielles et rappels personnels dans une seule liste, à ajouter à Google Agenda ou au calendrier du téléphone.
+- **Calcul de moyenne** avec les coefficients officiels, et la note à obtenir à l'examen.
 - **Compte étudiant** pour retrouver le tout sur chacun de ses appareils.
 
 ### Le tableau blanc (`/draw`)
@@ -53,11 +57,13 @@ Le programme vient des documents de la faculté : la
 - **Hors ligne** après une première visite, et installable comme une application.
 
 ### L'assistant IA
-- Il répond à partir des PDF du module, et transforme aussi un texte en diagramme ou un croquis en page web.
+- Il répond à partir des PDF du module, crée un **quiz et des fiches** pour chaque chapitre, et transforme aussi un texte en diagramme ou un croquis en page web.
 - **Chacun utilise sa propre clé** : ChatGPT, Claude, Gemini, Mistral, Groq, Grok, DeepSeek, Perplexity ou OpenRouter. Le service est reconnu automatiquement ; la clé reste dans le navigateur et n'est jamais enregistrée sur le serveur.
 
 ### L'administration (`/admin`)
 - Gestion des ressources, des chapitres, des dates d'examen et des semestres visibles, avec envoi de fichiers.
+- Réponse aux documents proposés et aux liens signalés.
+- « Lire les documents » prépare la recherche dans les PDF déjà en ligne ; les nouveaux sont lus à l'ajout.
 
 ## Comment ça marche
 
@@ -75,7 +81,7 @@ Le programme est décrit dans `server/src/curriculum.js`, puis copié dans la ba
 
 | Document | Ouverture |
 |---|---|
-| PDF | Lecteur du navigateur sur ordinateur, [PDF.js](https://mozilla.github.io/pdf.js/) sur téléphone |
+| PDF | [PDF.js](https://mozilla.github.io/pdf.js/), qui retient la page |
 | Word, PowerPoint, Excel | Visionneuse Microsoft Office |
 | Fichier ou dossier Google Drive | Aperçu Google Drive |
 | ZIP | Téléchargement direct |
@@ -87,7 +93,7 @@ Le programme est décrit dans `server/src/curriculum.js`, puis copié dans la ba
 |---------------|-------------|
 | **Frontend**  | React 18, Vite 6, Tailwind CSS 3, Framer Motion 11, React Router 7 |
 | **Tableau blanc** | Excalidraw 0.18 |
-| **Lecteur PDF mobile** | PDF.js 6 |
+| **Lecteur PDF** | PDF.js 6 |
 | **Backend**   | Node.js 22+, Express 4 (ES modules), JWT (jsonwebtoken), bcryptjs |
 | **Base de données** | Neon Postgres (serverless) via `@neondatabase/serverless` |
 | **Stockage fichiers** | Vercel Blob CDN |
@@ -109,6 +115,8 @@ miv-hub/
 │   │   ├── seed.js           # Peuplement de la base
 │   │   ├── assistant.js      # Assistant IA (prompts, Gemini)
 │   │   ├── providers.js      # Autres services d'IA
+│   │   ├── search.js         # Lecture et recherche dans les PDF
+│   │   ├── calendar.js       # Fichier calendrier (.ics)
 │   │   └── local-resources.js # Ressources locales
 │   ├── public/
 │   │   ├── s1/               # Fichiers Semestre 1
@@ -117,7 +125,7 @@ miv-hub/
 ├── client/
 │   ├── src/
 │   │   ├── main.jsx          # Point d'entrée React
-│   │   ├── App.jsx           # Routes (/, /admin, /draw, *)
+│   │   ├── App.jsx           # Routes (/, /m/:code, /admin, /draw, *)
 │   │   ├── lib/              # API, i18n (FR/EN), documents, progression, notes
 │   │   ├── components/       # Header, CourseCard, CourseDetail, PdfPages, etc.
 │   │   └── pages/            # Hub.jsx, Admin.jsx, Draw.jsx, NotFound.jsx
@@ -187,8 +195,8 @@ npm start         # sert l'API + le frontend buildé sur le port 4000
 | `npm run start` | Production (API + frontend) |
 | `npm run seed` | Peuplement de la base |
 | `npm run reset` | Réinitialisation complète (`seed --force`) |
-| `npm test --prefix server` | Tests des services d'IA |
-| `node --test client/src/lib/documents.test.js` | Tests de l'ouverture des documents |
+| `npm test --prefix server` | Tests du serveur |
+| `node --test client/src/lib/` | Tests du calcul de moyenne et de l'ouverture des documents |
 
 ## À propos
 

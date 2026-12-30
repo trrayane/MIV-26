@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, ArrowUpRight, RotateCw } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { openMode } from '../lib/documents.js';
@@ -10,6 +11,7 @@ import CourseCard from '../components/CourseCard.jsx';
 import CourseDetail from '../components/CourseDetail.jsx';
 import AssistantWidget from '../components/AssistantWidget.jsx';
 import ExamDates from '../components/ExamDates.jsx';
+import NotFound from './NotFound.jsx';
 import { DocumentViewer, Skeleton } from '../components/ui.jsx';
 import { isBookmarked, useBookmarksVersion } from '../lib/bookmarks.js';
 import { setLastViewed } from '../lib/recent.js';
@@ -24,10 +26,15 @@ export default function Hub({ program }) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(null);
   const [focusResources, setFocusResources] = useState(false);
+  const [reading, setReading] = useState(null); // { ...resource, page } to open with the module
+  const [hits, setHits] = useState([]);
+  const { code } = useParams(); // /m/ALGC: a shared link to one module
+  const navigate = useNavigate();
   const bookmarksVersion = useBookmarksVersion();
 
-  const openCourse = (course, focus = false) => {
+  const openCourse = (course, focus = false, document = null) => {
     setSelected(course);
+    setReading(document);
     setFocusResources(focus);
     setLastViewed(course.code);
   };
@@ -85,6 +92,35 @@ export default function Hub({ program }) {
     [curriculum]
   );
 
+  const linked = code && allCourses.find((c) => c.code.toLowerCase() === code.toLowerCase());
+
+  useEffect(() => {
+    if (!linked || selected) return;
+    // The hub goes under the module, so that closing it or going back leads there.
+    navigate('/', { replace: true });
+    setSemester(linked.semester);
+    openCourse(linked);
+  }, [linked]);
+
+  useEffect(() => {
+    setHits([]);
+    if (needle.length < 3) return;
+    let live = true;
+    const timer = setTimeout(() => {
+      api.search(needle).then((rows) => live && setHits(rows)).catch(() => {});
+    }, 300);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [needle]);
+
+  const openHit = (hit) => {
+    const course = allCourses.find((c) => c.code === hit.course_code);
+    const resource = course?.resources.find((r) => r.id === hit.resource_id);
+    if (resource) openCourse(course, true, { ...resource, page: hit.page });
+  };
+
   const totals = useMemo(() => {
     const courses = scoped.flatMap((s) => s.units.flatMap((u) => u.courses));
     return {
@@ -93,6 +129,8 @@ export default function Hub({ program }) {
       resources: courses.reduce((n, c) => n + c.resources.length, 0),
     };
   }, [scoped]);
+
+  if (curriculum && code && !linked) return <NotFound />;
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-5 sm:pt-10">
@@ -140,7 +178,7 @@ export default function Hub({ program }) {
       {curriculum && (
         <div className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_20rem]">
           <div className="min-w-0 space-y-10">
-            {groups.length === 0 && (
+            {groups.length === 0 && hits.length === 0 && (
               <div className="card p-8 text-center">
                 <p className="text-muted">{t('search.empty')}</p>
                 <button type="button" onClick={() => setQuery('')} className="btn-ghost mt-4">
@@ -164,11 +202,13 @@ export default function Hub({ program }) {
                 </ul>
               </section>
             ))}
+
+            {hits.length > 0 && <PdfHits hits={hits} onOpen={openHit} />}
           </div>
 
           <aside className="grid grid-cols-1 items-start gap-6 sm:grid-cols-2 lg:grid-cols-1">
             <ExamDates semester={semester} courses={allCourses} />
-            <Dashboard curriculum={curriculum} onContinue={(course) => openCourse(course, true)} />
+            <Dashboard curriculum={curriculum} semester={semester} onContinue={(course, resource) => openCourse(course, true, resource)} />
           </aside>
         </div>
       )}
@@ -177,11 +217,40 @@ export default function Hub({ program }) {
         key={lang}
         course={selected}
         focusResources={focusResources}
+        reading={reading}
         onClose={() => setSelected(null)}
       />
 
       <AssistantWidget curriculum={scoped} semester={semester} />
     </div>
+  );
+}
+
+/** Pages of the PDFs that contain the search. */
+function PdfHits({ hits, onOpen }) {
+  const { t } = useLang();
+  return (
+    <section>
+      <h2 className="mb-4 text-2xl font-semibold">{t('search.inPdfs')}</h2>
+      <ul className="card divide-y divide-hair overflow-hidden">
+        {hits.map((hit) => {
+          const [before, match, after] = hit.excerpt;
+          return (
+            <li key={`${hit.resource_id}-${hit.page}`}>
+              <button type="button" onClick={() => onOpen(hit)} className="w-full px-4 py-3 text-left transition-colors hover:bg-accent-soft">
+                <span className="block text-sm font-semibold">
+                  <span className="text-accent">{hit.course_code}</span> {hit.label}
+                  <span className="whitespace-nowrap font-normal text-muted">, {t('preview.page').toLowerCase()} {hit.page}</span>
+                </span>
+                <span className="mt-1 block break-words text-sm text-muted">
+                  {before}<mark className="rounded bg-note px-0.5 text-ink">{match}</mark>{after}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

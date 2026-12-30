@@ -157,19 +157,45 @@ export async function initSchema() {
     PRIMARY KEY (board_id, client_id)
   )`;
 
-  // Keep this table last: ensureSchema() probes it.
   await sql`CREATE TABLE IF NOT EXISTS board_files (
     board_id TEXT NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
     file_id  TEXT NOT NULL,
     payload  TEXT NOT NULL,
     PRIMARY KEY (board_id, file_id)
   )`;
+
+  // Text of the PDFs, for the search. text_pages: NULL = not read yet, 0 = scanned, without text.
+  await sql`ALTER TABLE resources ADD COLUMN IF NOT EXISTS text_pages INTEGER`;
+  await sql`CREATE TABLE IF NOT EXISTS resource_pages (
+    resource_id INTEGER NOT NULL REFERENCES resources(id) ON DELETE CASCADE,
+    page        INTEGER NOT NULL,
+    content     TEXT NOT NULL,
+    folded      TEXT NOT NULL,
+    PRIMARY KEY (resource_id, page)
+  )`;
+
+  // Documents sent by students, waiting for the admin's answer.
+  await sql`CREATE TABLE IF NOT EXISTS submissions (
+    id         SERIAL PRIMARY KEY,
+    student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+    course_id  INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+    label      TEXT NOT NULL,
+    url        TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`;
+
+  // Keep this table last: ensureSchema() probes it.
+  await sql`CREATE TABLE IF NOT EXISTS reports (
+    resource_id INTEGER PRIMARY KEY REFERENCES resources(id) ON DELETE CASCADE,
+    count       INTEGER NOT NULL DEFAULT 1,
+    last_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`;
 }
 
 /** Cheap guard for serverless cold starts: one quick probe, full DDL only if tables are missing. */
 export async function ensureSchema() {
   try {
-    await sql`SELECT 1 FROM board_files LIMIT 1`; // the newest table, so upgrades run the DDL too
+    await sql`SELECT 1 FROM reports LIMIT 1`; // the newest table, so upgrades run the DDL too
   } catch {
     await initSchema();
   }

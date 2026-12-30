@@ -2,14 +2,16 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { api, getStudentToken, setStudentToken } from './api.js';
 import { setAiKey } from './aiKey.js';
 
-/* localStorage keys owned by the personal-study features (progress / bookmarks / notes / deadlines). */
+/* localStorage keys owned by the personal-study features (progress / bookmarks / notes / deadlines / grades / reading). */
 const KEYS = {
   progress: 'miv.progress.v1',
   bookmarks: 'miv.bookmarks.v1',
   notes: 'miv.notes.v1',
   deadlines: 'miv.deadlines.v1',
+  grades: 'miv.grades.v1',
+  reading: 'miv.reading.v1',
 };
-const CHANGE_EVENTS = ['miv-progress-change', 'miv-bookmarks-change', 'miv-notes-change', 'miv-deadlines-change'];
+const CHANGE_EVENTS = Object.keys(KEYS).map((name) => `miv-${name}-change`);
 
 function readKey(key, fallback) {
   try {
@@ -26,6 +28,8 @@ function snapshot() {
     bookmarks: readKey(KEYS.bookmarks, {}),
     notes: readKey(KEYS.notes, {}),
     deadlines: readKey(KEYS.deadlines, []),
+    grades: readKey(KEYS.grades, {}),
+    reading: readKey(KEYS.reading, {}),
   };
 }
 
@@ -45,21 +49,27 @@ function mergeMaps(local = {}, server = {}) {
   return out;
 }
 
+/** Each document keeps the page seen last, on whichever device that was. */
+function mergeLatest(local = {}, server = {}) {
+  const out = { ...server };
+  for (const [id, entry] of Object.entries(local)) if (!(out[id]?.at > entry.at)) out[id] = entry;
+  return out;
+}
+
 function mergeState(local, server) {
   return {
     progress: mergeMaps(local.progress, server.progress),
     bookmarks: { ...(server.bookmarks || {}), ...(local.bookmarks || {}) },
     notes: mergeMaps(local.notes, server.notes),
     deadlines: mergeLists(local.deadlines, server.deadlines),
+    grades: mergeMaps(local.grades, server.grades),
+    reading: mergeLatest(local.reading, server.reading),
   };
 }
 
 /** Write a merged state back to localStorage and notify the UI so it re-reads. */
 function applyState(state) {
-  if (state.progress) localStorage.setItem(KEYS.progress, JSON.stringify(state.progress));
-  if (state.bookmarks) localStorage.setItem(KEYS.bookmarks, JSON.stringify(state.bookmarks));
-  if (state.notes) localStorage.setItem(KEYS.notes, JSON.stringify(state.notes));
-  if (state.deadlines) localStorage.setItem(KEYS.deadlines, JSON.stringify(state.deadlines));
+  for (const [name, key] of Object.entries(KEYS)) localStorage.setItem(key, JSON.stringify(state[name]));
   CHANGE_EVENTS.forEach((e) => window.dispatchEvent(new Event(e)));
 }
 
