@@ -66,7 +66,7 @@ export default function CourseCard({ course, onOpen }) {
           ))}
         </ul>
         {resources > 0 ? (
-          <button type="button" onClick={() => onOpen(course, true)} className="z-10 shrink-0 py-0.5 tabular-nums underline-offset-4 hover:text-accent hover:underline">
+          <button type="button" onClick={() => onOpen(course, true)} className="z-10 -mx-2 -mb-3 shrink-0 px-2 py-3 tabular-nums underline-offset-4 hover:text-accent hover:underline">
             {resources} {t('stats.resources').toLowerCase().slice(0, resources === 1 ? -1 : undefined)}
           </button>
         ) : (

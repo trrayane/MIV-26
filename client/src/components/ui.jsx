@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { fileUrl } from '../lib/api.js';
 import { openMode } from '../lib/documents.js';
+import { useBackClose } from '../lib/useBackClose.js';
 import { useLang } from '../lib/i18n.jsx';
 
 const PdfPages = lazy(() => import('./PdfPages.jsx'));
@@ -131,6 +132,7 @@ const embedsPdf = () => navigator.pdfViewerEnabled !== false && window.matchMedi
 /** Full-screen reader: documents open over the page, never in another tab. */
 export function DocumentViewer({ resource, onClose }) {
   const { t } = useLang();
+  useBackClose(Boolean(resource), onClose);
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -148,7 +150,7 @@ export function DocumentViewer({ resource, onClose }) {
           role="dialog"
           aria-modal="true"
           aria-label={resource.label}
-          className="fixed inset-0 z-[70] flex flex-col bg-black/70"
+          className="fixed inset-0 z-[70] flex flex-col bg-neutral-800"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

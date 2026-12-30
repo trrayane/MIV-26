@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { MessageCircle, Send, X } from 'lucide-react';
 import { useLang } from '../lib/i18n.jsx';
 import { api } from '../lib/api.js';
+import { useBackClose } from '../lib/useBackClose.js';
 import { useStudent } from '../lib/student.jsx';
 import ModulePicker from './ModulePicker.jsx';
 import { useAiKey } from '../lib/aiKey.js';
@@ -16,6 +17,7 @@ export default function AssistantWidget({ curriculum, semester }) {
   const aiKey = useAiKey();
   const [enabled, setEnabled] = useState(false);
   const [open, setOpen] = useState(false);
+  useBackClose(open, () => setOpen(false));
   const [code, setCode] = useState('');
   const [question, setQuestion] = useState('');
   const [messages, setMessages] = useState([]);

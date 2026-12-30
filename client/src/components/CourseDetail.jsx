@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useIsPresent } from 'framer-motion';
 import { ChevronDown, ArrowUpRight, Check, Download, Eye, PenLine, Send, X } from 'lucide-react';
 import { useLang } from '../lib/i18n.jsx';
 import { api, fileUrl } from '../lib/api.js';
@@ -8,6 +8,7 @@ import { getNote, setNote } from '../lib/notes.js';
 import { courseDoneCount, isChapterDone, toggleChapter, useProgressVersion } from '../lib/progress.js';
 import { KindIcon, DocumentViewer, ProgressBar, weeklyHours } from './ui.jsx';
 import { groupResources } from '../lib/resourceGroups.js';
+import { useBackClose } from '../lib/useBackClose.js';
 import { useStudent } from '../lib/student.jsx';
 import { useAiKey } from '../lib/aiKey.js';
 import AiKey from './AiKey.jsx';
@@ -22,174 +23,183 @@ function isRecent(createdAt) {
   return Date.now() - t < 7 * 24 * 60 * 60 * 1000;
 }
 
-export default function CourseDetail({ course, focusResources = false, onClose }) {
+export default function CourseDetail({ course, ...props }) {
+  return <AnimatePresence>{course && <CoursePanel key={course.code} course={course} {...props} />}</AnimatePresence>;
+}
+
+function CoursePanel({ course, focusResources = false, onClose }) {
   const { t, pick } = useLang();
   useProgressVersion();
+  const present = useIsPresent();
+  // No taps while the panel slides in: the second tap of a double tap would open whatever lands under the finger.
+  const [settled, setSettled] = useState(false);
   const [preview, setPreview] = useState(null);
+  const panel = useRef(null);
+  const resources = useRef(null);
+  useBackClose(present, onClose);
+
+  useEffect(() => {
+    // Not scrollIntoView: the panel is still off screen, so it would also push the page sideways.
+    if (focusResources) panel.current.scrollTop = resources.current.offsetTop - panel.current.firstElementChild.offsetHeight - 20;
+  }, [focusResources]);
+
+  useEffect(() => {
+    if (!present) return;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [present]);
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && !preview && onClose();
     document.addEventListener('keydown', onKey);
-    document.body.style.overflow = course ? 'hidden' : '';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
-  }, [course, onClose, preview]);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose, preview]);
 
-  useEffect(() => {
-    if (!course || !focusResources) return;
-    const id = setTimeout(() => {
-      document.getElementById('resources-start')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 380);
-    return () => clearTimeout(id);
-  }, [course, focusResources]);
-
-  const general = course?.resources?.filter((r) => !r.chapter_id) ?? [];
+  const general = course.resources?.filter((r) => !r.chapter_id) ?? [];
   const groupedGeneral = groupResources(general);
-  const byChapter = (id) => course?.resources?.filter((r) => r.chapter_id === id) ?? [];
-  const chapterIds = course?.chapters?.map((c) => c.id) ?? [];
-  const doneCount = course ? courseDoneCount(course.code, chapterIds) : 0;
+  const byChapter = (id) => course.resources?.filter((r) => r.chapter_id === id) ?? [];
+  const chapterIds = course.chapters?.map((c) => c.id) ?? [];
+  const doneCount = courseDoneCount(course.code, chapterIds);
 
   return (
-    <AnimatePresence>
-      {course && (
-        <motion.div
-          className="fixed inset-0 z-50 flex justify-end"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-        >
-          <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden="true" />
+    <motion.div
+      className={`fixed inset-0 z-50 flex justify-end ${present ? '' : 'pointer-events-none'}`}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
+    >
+      <div className="absolute inset-0 bg-black/40" onClick={settled ? onClose : undefined} aria-hidden="true" />
 
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-label={pick(course, 'title')}
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ type: 'spring', stiffness: 260, damping: 30 }}
-            className="scroll-slim relative flex h-full w-full max-w-xl flex-col overflow-y-auto border-ink bg-canvas shadow-lift sm:border-l-2"
-          >
-            <header className="sticky top-0 z-10 border-b-2 border-ink bg-canvas px-4 py-4 sm:px-6 sm:py-5">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-sm text-muted">
-                    {course.code} · {course.unit && `${t(`unit.${course.unit.type}`)} ${course.unit.code} · `}{t('sem.s')} {course.semester}
-                  </p>
-                  <h2 className="mt-1 text-2xl font-bold leading-tight">
-                    {pick(course, 'title')}
-                  </h2>
-                </div>
-                <button type="button" onClick={onClose} aria-label={t('detail.close')} className="btn-ghost p-2">
-                  <X className="h-4 w-4" strokeWidth={2} />
-                </button>
-              </div>
-            </header>
-
-            <div className="space-y-6 px-4 py-5 sm:px-6 sm:py-6">
-              <section>
-                <Doodle code={course.code} className="mb-4" />
-                <p className="leading-relaxed">{pick(course, 'summary')}</p>
-                <dl className="mt-5 divide-y divide-hair border-y border-hair text-sm">
-                  {[
-                    [t('stats.credits'), `${course.credits} (${t('card.coef')} ${course.coef})`],
-                    [t('detail.weekly'), `${weeklyHours(course)} (${course.vhs} h ${t('detail.total')})`],
-                    [
-                      t('detail.eval'),
-                      [
-                        course.continu > 0 && `${t('detail.continu')} ${Math.round(course.continu * 100)}%`,
-                        course.examen > 0 && `${t('detail.examen')} ${Math.round(course.examen * 100)}%`,
-                      ]
-                        .filter(Boolean)
-                        .join(', '),
-                    ],
-                    [t('detail.teachers'), course.teachers !== '—' && course.teachers],
-                    [t('detail.prereq'), pick(course, 'prereq')],
-                  ]
-                    .filter(([, value]) => value)
-                    .map(([label, value]) => (
-                      <div key={label} className="grid gap-x-4 py-2.5 sm:grid-cols-[10rem_1fr]">
-                        <dt className="text-muted">{label}</dt>
-                        <dd>{value}</dd>
-                      </div>
-                    ))}
-                </dl>
-              </section>
-
-              <AssistantPanel course={course} />
-
-              <div id="resources-start">
-                {course.resources?.some((r) => r.url?.startsWith('/files/')) && (
-                  <a
-                    href={api.moduleDownloadUrl(course.code)}
-                    className="btn-ghost mb-5 w-full text-sm"
-                  >
-                    <Download className="h-4 w-4" strokeWidth={1.9} />
-                    {t('detail.downloadAll')}
-                  </a>
-                )}
-                {general.length > 0 && (
-                  <section>
-                    <h3 className="mb-3 text-lg font-semibold">
-                      {t('detail.resources')}
-                    </h3>
-                    <div className="space-y-5">
-                      {groupedGeneral.map(([key, list]) => (
-                        <div key={key}>
-                          <h4 className="mb-2 text-sm font-medium text-muted">
-                            {t(`group.${key}`)}
-                          </h4>
-                          <ul className="card divide-y divide-hair overflow-hidden">
-                            {list.map((r) => (
-                              <ResourceRow key={r.id} resource={r} onPreview={setPreview} />
-                            ))}
-                          </ul>
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-                )}
-
-                <section className={general.length > 0 ? 'mt-6' : ''}>
-                  <div className="mb-3 flex items-center justify-between gap-3">
-                    <h3 className="text-lg font-semibold">
-                      {t('detail.program')}
-                    </h3>
-                    {chapterIds.length > 0 && (
-                      <span className="text-xs tabular-nums text-muted">
-                        {doneCount}/{chapterIds.length}
-                      </span>
-                    )}
-                  </div>
-
-                  {chapterIds.length > 0 && (
-                    <div className="mb-4">
-                      <ProgressBar value={doneCount / chapterIds.length} label={t('card.progress')} />
-                    </div>
-                  )}
-
-                  {course.chapters.length === 0 ? (
-                    <p className="card p-4 text-sm text-muted">{t('detail.noChapters')}</p>
-                  ) : (
-                    <ol className="card divide-y divide-hair overflow-hidden">
-                      {course.chapters.map((ch) => {
-                        const links = byChapter(ch.id);
-                        return <ChapterRow key={ch.id} course={course} chapter={ch} links={links} onPreview={setPreview} />;
-                      })}
-                    </ol>
-                  )}
-                </section>
-              </div>
+      <motion.div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-label={pick(course, 'title')}
+        initial={{ x: '100%' }}
+        animate={{ x: 0 }}
+        exit={{ x: '100%' }}
+        transition={{ type: 'spring', stiffness: 260, damping: 30 }}
+        onAnimationComplete={() => setSettled(true)}
+        className={`scroll-slim relative flex h-full w-full max-w-xl flex-col overflow-y-auto overscroll-contain border-ink bg-canvas shadow-lift sm:border-l-2 ${settled ? '' : 'pointer-events-none'}`}
+      >
+        <header className="sticky top-0 z-10 border-b-2 border-ink bg-canvas px-4 py-4 sm:px-6 sm:py-5">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-sm text-muted">
+                {course.code} · {course.unit && `${t(`unit.${course.unit.type}`)} ${course.unit.code} · `}{t('sem.s')}&nbsp;{course.semester}
+              </p>
+              <h2 className="mt-1 text-2xl font-bold leading-tight">
+                {pick(course, 'title')}
+              </h2>
             </div>
-          </motion.div>
+            <button type="button" onClick={onClose} aria-label={t('detail.close')} className="btn-ghost p-2">
+              <X className="h-4 w-4" strokeWidth={2} />
+            </button>
+          </div>
+        </header>
 
-          <DocumentViewer resource={preview} onClose={() => setPreview(null)} />
-        </motion.div>
-      )}
-    </AnimatePresence>
+        <div className="space-y-6 px-4 py-5 sm:px-6 sm:py-6">
+          <section>
+            <Doodle code={course.code} className="mb-4" />
+            <p className="leading-relaxed">{pick(course, 'summary')}</p>
+            <dl className="mt-5 divide-y divide-hair border-y border-hair text-sm">
+              {[
+                [t('stats.credits'), `${course.credits} (${t('card.coef')} ${course.coef})`],
+                [t('detail.weekly'), `${weeklyHours(course)} (${course.vhs} h ${t('detail.total')})`],
+                [
+                  t('detail.eval'),
+                  [
+                    course.continu > 0 && `${t('detail.continu')} ${Math.round(course.continu * 100)}%`,
+                    course.examen > 0 && `${t('detail.examen')} ${Math.round(course.examen * 100)}%`,
+                  ]
+                    .filter(Boolean)
+                    .join(', '),
+                ],
+                [t('detail.teachers'), course.teachers !== '—' && course.teachers],
+                [t('detail.prereq'), pick(course, 'prereq')],
+              ]
+                .filter(([, value]) => value)
+                .map(([label, value]) => (
+                  <div key={label} className="grid gap-x-4 py-2.5 sm:grid-cols-[10rem_1fr]">
+                    <dt className="text-muted">{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+            </dl>
+          </section>
+
+          <AssistantPanel course={course} />
+
+          <div ref={resources}>
+            {course.resources?.some((r) => r.url?.startsWith('/files/')) && (
+              <a
+                href={api.moduleDownloadUrl(course.code)}
+                className="btn-ghost mb-5 w-full text-sm"
+              >
+                <Download className="h-4 w-4" strokeWidth={1.9} />
+                {t('detail.downloadAll')}
+              </a>
+            )}
+            {general.length > 0 && (
+              <section>
+                <h3 className="mb-3 text-lg font-semibold">
+                  {t('detail.resources')}
+                </h3>
+                <div className="space-y-5">
+                  {groupedGeneral.map(([key, list]) => (
+                    <div key={key}>
+                      <h4 className="mb-2 text-sm font-medium text-muted">
+                        {t(`group.${key}`)}
+                      </h4>
+                      <ul className="card divide-y divide-hair overflow-hidden">
+                        {list.map((r) => (
+                          <ResourceRow key={r.id} resource={r} onPreview={setPreview} />
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <section className={general.length > 0 ? 'mt-6' : ''}>
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h3 className="text-lg font-semibold">
+                  {t('detail.program')}
+                </h3>
+                {chapterIds.length > 0 && (
+                  <span className="text-xs tabular-nums text-muted">
+                    {doneCount}/{chapterIds.length}
+                  </span>
+                )}
+              </div>
+
+              {chapterIds.length > 0 && (
+                <div className="mb-4">
+                  <ProgressBar value={doneCount / chapterIds.length} label={t('card.progress')} />
+                </div>
+              )}
+
+              {course.chapters.length === 0 ? (
+                <p className="card p-4 text-sm text-muted">{t('detail.noChapters')}</p>
+              ) : (
+                <ol className="card divide-y divide-hair overflow-hidden">
+                  {course.chapters.map((ch) => {
+                    const links = byChapter(ch.id);
+                    return <ChapterRow key={ch.id} course={course} chapter={ch} links={links} onPreview={setPreview} />;
+                  })}
+                </ol>
+              )}
+            </section>
+          </div>
+        </div>
+      </motion.div>
+
+      <DocumentViewer resource={preview} onClose={() => setPreview(null)} />
+    </motion.div>
   );
 }
 

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useIsPresent } from 'framer-motion';
 import { Check, LogOut, RefreshCw, User, X } from 'lucide-react';
 import { useLang } from '../lib/i18n.jsx';
+import { useBackClose } from '../lib/useBackClose.js';
 import { useStudent } from '../lib/student.jsx';
 import AiKey from './AiKey.jsx';
 
@@ -54,6 +55,7 @@ export default function AccountButton() {
 
 function AccountModal({ onClose, student, syncing, login, register, logout }) {
   const { t } = useLang();
+  useBackClose(useIsPresent(), onClose);
   const [mode, setMode] = useState('login'); // login | register
   const [form, setForm] = useState({ email: '', password: '', name: '' });
   const [busy, setBusy] = useState(false);
@@ -103,7 +105,7 @@ function AccountModal({ onClose, student, syncing, login, register, logout }) {
           type="button"
           onClick={onClose}
           aria-label={t('account.close')}
-          className="absolute right-4 top-4 rounded-md p-1.5 text-muted transition hover:bg-accent-soft hover:text-accent"
+          className="absolute right-2.5 top-2.5 rounded-md p-3 text-muted transition hover:bg-accent-soft hover:text-accent"
         >
           <X className="h-4 w-4" strokeWidth={2} />
         </button>
@@ -186,7 +188,7 @@ function AccountModal({ onClose, student, syncing, login, register, logout }) {
             <button
               type="button"
               onClick={() => { setMode(mode === 'register' ? 'login' : 'register'); setError(null); }}
-              className="link mt-4 text-sm"
+              className="link mt-2 py-2 text-sm"
             >
               {mode === 'register' ? t('account.toLogin') : t('account.toRegister')}
             </button>

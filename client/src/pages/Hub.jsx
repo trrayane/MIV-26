@@ -138,7 +138,7 @@ export default function Hub({ program }) {
       )}
 
       {curriculum && (
-        <div className="mt-8 grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
+        <div className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_20rem]">
           <div className="min-w-0 space-y-10">
             {groups.length === 0 && (
               <div className="card p-8 text-center">
@@ -166,7 +166,7 @@ export default function Hub({ program }) {
             ))}
           </div>
 
-          <aside className="grid items-start gap-6 sm:grid-cols-2 lg:grid-cols-1">
+          <aside className="grid grid-cols-1 items-start gap-6 sm:grid-cols-2 lg:grid-cols-1">
             <ExamDates semester={semester} courses={allCourses} />
             <Dashboard curriculum={curriculum} onContinue={(course) => openCourse(course, true)} />
           </aside>
