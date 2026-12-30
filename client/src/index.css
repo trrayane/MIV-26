@@ -102,6 +102,11 @@
   box-shadow: none;
 }
 
+/* Whiteboard: no library button (Excalidraw has no option for it) */
+.excalidraw .sidebar-trigger__label-element {
+  display: none;
+}
+
 /* Thin scrollbar inside panels */
 .scroll-slim::-webkit-scrollbar {
   width: 8px;
