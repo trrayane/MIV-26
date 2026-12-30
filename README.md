@@ -18,6 +18,10 @@
   <p>
     <strong>24 modules · 13 unités · 112 chapitres · 120 crédits · 1428 heures</strong>
   </p>
+
+  <a href="docs/demo.mp4"><img src="docs/demo.webp" alt="Démo de MIV Hub : modules, recherche, écriture au crayon sur le tableau blanc, clé IA, mode sombre" width="820" /></a>
+
+  <p><a href="https://miv-hub.vercel.app">Ouvrir le site</a> · <a href="docs/demo.mp4">Voir la démo en HD</a></p>
 </div>
 
 ---
@@ -68,8 +72,8 @@ Curriculum officiel  →  Base de données (Neon Postgres)  →  API REST (Expre
 
 | Couche        | Technologie |
 |---------------|-------------|
-| **Frontend**  | React 18, Vite 5, Tailwind CSS 3, Framer Motion 11, lucide-react, React Router 6 |
-| **Backend**   | Node.js 18+, Express 4 (ES modules), JWT (jsonwebtoken), bcryptjs |
+| **Frontend**  | React 18, Vite 6, Tailwind CSS 3, Framer Motion 11, lucide-react, React Router 7 |
+| **Backend**   | Node.js 22+, Express 4 (ES modules), JWT (jsonwebtoken), bcryptjs |
 | **Base de données** | Neon Postgres (serverless) via `@neondatabase/serverless` |
 | **Stockage fichiers** | Vercel Blob CDN |
 | **IA**        | Le service de chaque utilisateur, avec sa propre clé API (modèles dans `server/src/providers.js`) |
@@ -112,7 +116,7 @@ miv-hub/
 
 ### Prérequis
 
-- Node.js 18+
+- Node.js 22+
 - Une base Neon Postgres (ou toute instance Postgres)
 - Un token Vercel Blob (pour l'upload de fichiers)
 

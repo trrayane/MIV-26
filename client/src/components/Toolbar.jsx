@@ -36,7 +36,7 @@ export default function Toolbar({ semesters, active, onSelect, query, onQuery })
           onChange={(e) => onQuery(e.target.value)}
           placeholder={t('search.placeholder')}
           aria-label={t('search.placeholder')}
-          className="field pl-10 pr-9"
+          className="field pl-10 pr-9 [&::-webkit-search-cancel-button]:hidden"
         />
         {query && (
           <button

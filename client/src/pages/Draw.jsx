@@ -379,7 +379,7 @@ export default function Draw() {
       {keyOpen && (
         <Modal title={t('ai.title')} onClose={() => setKeyOpen(false)}>
           <div className="mt-4">
-            <AiKey />
+            <AiKey heading={false} />
           </div>
         </Modal>
       )}

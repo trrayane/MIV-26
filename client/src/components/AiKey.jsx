@@ -4,7 +4,7 @@ import { useLang } from '../lib/i18n.jsx';
 import { AI_SERVICES, detectService, setAiKey, useAiKey } from '../lib/aiKey.js';
 
 /** Lets a user add or remove their own AI key; the service is recognised from the key. */
-export default function AiKey() {
+export default function AiKey({ heading = true }) {
   const { t } = useLang();
   const saved = useAiKey();
   const id = useId();
@@ -23,10 +23,12 @@ export default function AiKey() {
 
   return (
     <div>
-      <p className="label flex items-center gap-1.5">
-        <KeyRound className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
-        {t('ai.title')}
-      </p>
+      {heading && (
+        <p className="label flex items-center gap-1.5">
+          <KeyRound className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+          {t('ai.title')}
+        </p>
+      )}
       {saved ? (
         <div className="flex items-center gap-2">
           <span className="flex-1 truncate text-sm">
